@@ -70,7 +70,7 @@ def load_runs(runs_dir):
         return out
     for exp_dir in sorted(p for p in runs_dir.iterdir() if p.is_dir() and p.name != "scratch"):
         seeds = {}
-        for sd in sorted(exp_dir.glob("seed*")):
+        for sd in sorted(p for p in exp_dir.glob("seed*") if p.name[4:].isdigit()):
             d = {"train": _read(sd / "train_episodes.csv"), "val": _read(sd / "validation.csv"),
                  "loss": _read(sd / "losses.csv")}
             if any(v is not None for v in d.values()):
