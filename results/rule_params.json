@@ -1,0 +1,6 @@
+{
+  "min_gap_m": 6.0,
+  "min_headway_s": 0.8,
+  "max_headway_s": 3.0,
+  "ttc_s": 5.0
+}
