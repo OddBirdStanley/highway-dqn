@@ -1,0 +1,76 @@
+{
+  "highway-env": "1.12.1",
+  "gymnasium": "1.2.2",
+  "torch": "2.12.0",
+  "numpy": "2.4.6",
+  "pandas": "3.0.3",
+  "matplotlib": "3.10.9",
+  "imageio": "2.38.1",
+  "python": "3.14.5 (main, May 27 2026, 14:57:01) [GCC 15.2.0]"
+}
+Action indices: {0: 'LANE_LEFT', 1: 'IDLE', 2: 'LANE_RIGHT', 3: 'FASTER', 4: 'SLOWER'}
+Traffic vehicles: 30
+Policy input: (25,) float32 inside space: True
+Candidate count: 5 selected: [1, 2, 3, 4]
+Selection, normalization, padding, rear range, and RNG checks passed.
+Bellman masks, replay, collision attribution, and unchanged-dynamics checks passed.
+Mode: pilot | training steps: 60000
+Evaluation: development | episodes per model per density: 10
+Output: appendix/vehicle_selection/results/vehicle_selection_v1/pilot
+risk_no_closing seed=7 step=5,000/20,000 val collision=1.00 progress=120m elapsed=47.5s
+nearest seed=7 step=5,000/20,000 val collision=1.00 progress=152m elapsed=48.2s
+risk seed=7 step=5,000/20,000 val collision=1.00 progress=175m elapsed=48.3s
+nearest seed=7 step=10,000/20,000 val collision=1.00 progress=151m elapsed=97.6s
+risk_no_closing seed=7 step=10,000/20,000 val collision=1.00 progress=175m elapsed=97.6s
+risk seed=7 step=10,000/20,000 val collision=1.00 progress=189m elapsed=98.6s
+nearest seed=7 step=15,000/20,000 val collision=1.00 progress=171m elapsed=149.9s
+risk_no_closing seed=7 step=15,000/20,000 val collision=1.00 progress=196m elapsed=151.4s
+risk seed=7 step=15,000/20,000 val collision=0.90 progress=274m elapsed=154.1s
+nearest seed=7 step=20,000/20,000 val collision=1.00 progress=173m elapsed=202.6s
+risk_no_closing seed=7 step=20,000/20,000 val collision=1.00 progress=179m elapsed=204.3s
+risk seed=7 step=20,000/20,000 val collision=1.00 progress=203m elapsed=207.6s
+Training complete. Checkpoints: 3
+nearest 7 dense collision rate: 1.0
+nearest 7 moderate collision rate: 1.0
+risk 7 dense collision rate: 1.0
+risk 7 moderate collision rate: 1.0
+risk_no_closing 7 dense collision rate: 1.0
+nearest 7 light collision rate: 0.9
+risk_no_closing 7 moderate collision rate: 1.0
+risk 7 light collision rate: 0.7
+risk_no_closing 7 light collision rate: 0.9
+            method  train_seed   density  density_value  episodes  collision_rate  completion_rate  progress_m  avg_speed_mps  lane_changes_per_min  episode_return  approach_vehicle_steps  approach_selected_steps  approach_selection_fraction
+0          nearest           7     dense            1.5        10             1.0              0.0  126.883061      28.703873              9.275960       20.737557                     439                      362                     0.824601
+1          nearest           7     light            0.6        10             0.9              0.1  483.806221      29.753009              3.385814       80.127006                     781                      781                     1.000000
+2          nearest           7  moderate            1.0        10             1.0              0.0  240.800771      29.417510              5.563345       39.719271                     618                      597                     0.966019
+3             risk           7     dense            1.5        10             1.0              0.0  175.657354      28.605400             19.371659       27.683296                     724                      707                     0.976519
+4             risk           7     light            0.6        10             0.7              0.3  609.618344      29.384257              6.363922       99.115422                     987                      987                     1.000000
+5             risk           7  moderate            1.0        10             1.0              0.0  291.596447      29.674568             12.267497       46.466294                     841                      841                     1.000000
+6  risk_no_closing           7     dense            1.5        10             1.0              0.0  110.313500      29.106589              4.132867       17.859750                     461                      437                     0.947939
+7  risk_no_closing           7     light            0.6        10             0.9              0.1  574.142381      29.812871              1.693805       95.025004                     956                      956                     1.000000
+8  risk_no_closing           7  moderate            1.0        10             1.0              0.0  308.851845      29.696283              2.402001       50.881534                     853                      839                     0.983587
+             method  train_seed   density  lead_seconds  collision_events  known_partner  eligible_history  candidate_in_range  partner_selected  unknown_partner  candidate_excluded  selector_excluded  selected_given_in_range
+0           nearest           7     dense           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+1           nearest           7     dense           2.0                10             10                 7                   7                 7                0                   0                  0                      1.0
+2           nearest           7     light           1.0                 9              9                 9                   9                 9                0                   0                  0                      1.0
+3           nearest           7     light           2.0                 9              9                 9                   9                 9                0                   0                  0                      1.0
+4           nearest           7  moderate           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+5           nearest           7  moderate           2.0                10             10                10                  10                10                0                   0                  0                      1.0
+6              risk           7     dense           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+7              risk           7     dense           2.0                10             10                10                  10                 7                0                   0                  3                      0.7
+8              risk           7     light           1.0                 7              7                 7                   7                 7                0                   0                  0                      1.0
+9              risk           7     light           2.0                 7              7                 7                   7                 7                0                   0                  0                      1.0
+10             risk           7  moderate           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+11             risk           7  moderate           2.0                10             10                10                  10                10                0                   0                  0                      1.0
+12  risk_no_closing           7     dense           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+13  risk_no_closing           7     dense           2.0                10             10                 9                   9                 9                0                   0                  0                      1.0
+14  risk_no_closing           7     light           1.0                 9              9                 9                   9                 9                0                   0                  0                      1.0
+15  risk_no_closing           7     light           2.0                 9              9                 9                   9                 9                0                   0                  0                      1.0
+16  risk_no_closing           7  moderate           1.0                10             10                10                  10                10                0                   0                  0                      1.0
+17  risk_no_closing           7  moderate           2.0                10             10                10                  10                10                0                   0                  0                      1.0
+Development check only: these short runs do not establish a research result.
+Video: appendix/vehicle_selection/results/vehicle_selection_v1/pilot/risk_example.mp4
+   collision  progress_m  partner_id  collision_time lane_events
+0          1  302.993566         2.0            10.2          []
+Timing: {"checks_s": 0.17587251900113188, "selector_comparison_s": 0.22407136900437763, "training_s": 209.3675165349996, "evaluation_s": 12.94311589300196, "outputs_s": 0.9411939890051144, "total_s": 224.54147828999703, "jobs": 6}
+Results folder: appendix/vehicle_selection/results/vehicle_selection_v1/pilot
