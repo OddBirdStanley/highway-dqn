@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 *.tmp
 runs/scratch/
+appendix/vehicle_selection/results/*/smoke/
+*.jsonl.gz
