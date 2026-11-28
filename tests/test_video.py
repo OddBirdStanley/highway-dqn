@@ -1,0 +1,63 @@
+import imageio.v2 as imageio
+import numpy as np
+
+from hdqn import envs, video
+
+
+class Fixed:
+    name = "fixed"
+
+    def __init__(self, seq):
+        self.seq, self.i = seq, 0
+
+    def reset(self, seed=None):
+        self.i = 0
+
+    def act(self, obs):
+        a = self.seq[self.i % len(self.seq)]
+        self.i += 1
+        return a
+
+
+SEQ = [1, 3, 0, 3, 2, 3, 4, 1]
+
+
+def _plain(seed):
+    env = envs.make_env("dense")
+    obs, _ = env.reset(seed=seed)
+    traj, done, i = [], False, 0
+    while not done:
+        obs, r, term, trunc, _ = env.step(SEQ[i % len(SEQ)])
+        i += 1
+        v = env.unwrapped.vehicle
+        traj.append((round(float(v.position[0]), 6), round(float(v.position[1]), 6), round(r, 9)))
+        done = term or trunc
+    return traj, bool(env.unwrapped.vehicle.crashed)
+
+
+def test_record_episode(tmp_path):
+    p = tmp_path / "ep.mp4"
+    row = video.record_episode(Fixed(SEQ), "dense", 123, p, title="test")
+    assert p.stat().st_size > 1000
+    frames = imageio.mimread(str(p), memtest=False)
+    assert len(frames) > row["steps"] * 3
+    assert np.asarray(frames[3]).std() > 10  # road is drawn, not a black frame
+    traj, crashed = _plain(123)
+    assert row["steps"] == len(traj)
+    assert row["collision"] == int(crashed)
+    # trajectory-equivalent: end x identical with and without rendering
+    env2 = envs.make_env("dense", render=True)
+    base = env2.unwrapped
+    cap = video.FrameCapture(base)
+    base.set_record_video_wrapper(cap)
+    env2.reset(seed=123)
+    base.render()
+    base.viewer.enabled = True
+    traj2 = []
+    for i in range(row["steps"]):
+        _, r, _, _, _ = env2.step(SEQ[i % len(SEQ)])
+        base.render()
+        v = base.vehicle
+        traj2.append((round(float(v.position[0]), 6), round(float(v.position[1]), 6), round(r, 9)))
+    assert traj2 == traj
+    assert len(cap.frames) == row["steps"] * 4
