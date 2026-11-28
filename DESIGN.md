@@ -29,3 +29,15 @@ Any object with `act(obs: np.ndarray[25]) -> int` and `reset(seed: int | None) -
 ## Output layout
 - `runs/<experiment>/seed<k>/`: `config.json`, `train_episodes.csv`, `losses.csv`, `validation.csv`, `best.pt`, `last.pt`, `complete.json`.
 - `results/`: evaluation CSVs, summary tables, `figures/`, `videos/`, `logs/` (compressed step logs).
+
+## Episode metrics schema (`evaluate.run_episodes` -> DataFrame, one row per episode)
+`scenario_seed, episode, density, collision (0/1), completion (0/1: time limit reached without crash), steps, duration_s (steps / policy_frequency), distance_m (ego x end - start), avg_speed_mps (distance_m / duration_s), mean_speed_mps (mean ego speed over decisions), lane_changes (ego lane-index changes between decisions), lane_changes_per_min, lane_change_requests (actions 0/2), return (sum of env rewards under the env's collision_reward), a0..a4 (action counts), crash_type (rear_end | struck_from_behind | lane_change | side | unknown | "" when no crash)`.
+Callers add identity columns: `policy, experiment, train_seed, split`.
+
+Step logs (optional, csv.gz): one row per decision: `scenario_seed, t, action, reward, lane, target_lane, speed, x, y, crashed`.
+
+## Cross-module signatures
+- `dqn.train(cfg, seed, collision_reward, out_dir, validate_fn=None)`; `validate_fn` defaults to `evaluate.run_episodes` (injectable for tests).
+- `policies.tune_rule_based(n_episodes=50, density="moderate", n_jobs=1, run_fn=None)`; `run_fn` defaults to `evaluate.run_episodes`.
+- `plots.make_all(runs_dir, results_dir, split) -> list[Path]` (reads only the CSVs above).
+- `video.record_episode(policy, density, scenario_seed, path, title=None) -> dict` (episode metrics row; mp4 at `path`).
