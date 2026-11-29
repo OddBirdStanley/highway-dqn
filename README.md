@@ -31,11 +31,13 @@ python3 -m pytest -q tests
 python3 -m hdqn.experiment tune-rule --episodes 50 --jobs 4
 python3 -m hdqn.experiment pilot --runs-dir runs/pilot --tag g0.9 --seeds 100 101 \
     --set total_steps=60000 gamma=0.9 --jobs 2           # one tag per pilot setting
-python3 -m hdqn.experiment train --seeds 0 1 2 --set <pilot choices> --jobs 6   # main, pen0, pen3, pen10
+python3 -m hdqn.experiment train --experiments main pen0 pen3 pen10 --seeds 0 1 2 --jobs 12 \
+    --set total_steps=60000 gamma=0.99 buffer_size=200000 val_episodes=50   # choices: EXPERIMENT_LOG.md
 python3 -m hdqn.experiment evaluate --split test --episodes 100 --jobs 6
 python3 -m hdqn.experiment aggregate --split test
 python3 -m hdqn.experiment figures --split test
 python3 -m hdqn.experiment videos --split test --jobs 4
+python3 -m tools.extra_videos                          # weaving / aggressive / moderate-failure clips
 jupyter nbconvert --to notebook --execute --inplace proj.ipynb
 ```
 
