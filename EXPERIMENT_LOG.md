@@ -3,11 +3,11 @@
 Validation seeds only during development; test seeds untouched until final evaluation.
 
 ## Rule-based tuning (2026-11-28)
-24 threshold combinations x 50 validation episodes, moderate density. Best: min_gap 6 m, min_headway 0.8 s, max_headway 3.0 s, TTC 5 s -> return 21.68, collision 0.08, 635 m. Top 6 within 0.03 return.
+24 threshold combinations x 50 validation episodes, moderate density. Best: min_gap 6 m, min_headway 0.8 s, max_headway 3.0 s, TTC 5 s -> return 21.68, collision 0.08, 635 m. Top 6 within 0.03 return; min_gap 6 m and 10 m tie everywhere (the floor never binds), so 6 m is the grid-order pick.
 Structural limit: lowest target speed is 20 m/s, so lane keeping cannot match slower leaders (all its crashes are rear-ends).
 
 ## Pilot 1: discount factor (seeds 100, 101; 60k steps; buffer 50k, lr 5e-4, target 500, eps 1->0.05 over 30%)
-Mean validation return / collision rate per 10k-step block (30 episodes per validation):
+Mean validation return / collision rate per 10k-step block (30 episodes per validation). Block means are multiples of 1/120 and are rounded half-up from exact values; float rounding gives the lower digit in six half-way cells.
 
 | gamma | seed | blocks 0-10k ... 50-60k return | collision | best step |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Mean validation return / collision rate per 10k-step block (30 episodes per vali
 | 0.95 | 101 | 17.8 22.3 22.1 22.0 21.9 19.5 | .36 .03 .06 .07 .06 .37 | 25k |
 
 Findings: higher gamma -> fewer collisions (a crash forfeits the rest of the episode's reward, which a short horizon discounts away). Q-values converge to plausible levels (~16 at gamma 0.95; no divergence), losses fall, yet collision rates climb again late in training, also in the training episodes. Interpretation (hypothesis): the 50k replay buffer forgets early crash transitions once the policy rarely crashes, so crash risk is underestimated and the policy turns aggressive. Pilot 2 tests a buffer holding the whole run.
-Throughput fell to 30-46 steps/s per process under machine load (14 processes); ~27-33 min per 60k run.
+Throughput fell to 30-46 steps/s per process under machine load (14 processes); 22-35 min per 60k run (complete.json).
 
 ## Pilot 1b: gamma 0.99 (same settings)
 

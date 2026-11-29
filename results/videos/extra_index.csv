@@ -1,4 +1,4 @@
 kind,experiment,train_seed,density,scenario_seed,collision,distance_m,lane_changes,crash_type,file,match
 weaving,main,0,light,2000000005,0,618.9152591587172,29,,test_dqn_main_seed0_light_weaving_2000000005.mp4,True
 aggressive,pen0,0,moderate,2000000001,1,667.8229845536157,5,lane_change,test_dqn_pen0_seed0_moderate_aggressive_2000000001.mp4,True
-moderate_failure,main,2,moderate,2000000015,1,423.86840089273977,2,rear_end,test_dqn_main_seed2_moderate_moderate_failure_2000000015.mp4,True
+failure,main,2,moderate,2000000015,1,423.86840089273977,2,rear_end,test_dqn_main_seed2_moderate_failure_2000000015.mp4,True

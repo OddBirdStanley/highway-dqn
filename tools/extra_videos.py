@@ -12,7 +12,7 @@ cases = [
         .sort_values(["lane_changes", "episode"], ascending=[False, True]).iloc[0]),
     ("aggressive", ep.query("experiment=='pen0' and train_seed==0 and density=='moderate' and collision==1")
         .sort_values("episode").iloc[0]),
-    ("moderate_failure", ep.query("experiment=='main' and train_seed==2 and density=='moderate' and collision==1")
+    ("failure", ep.query("experiment=='main' and train_seed==2 and density=='moderate' and collision==1")
         .sort_values("episode").iloc[0]),
 ]
 rows = []
@@ -21,8 +21,9 @@ for kind, r in cases:
     pol = dqn.load_policy(f"runs/{exp}/seed{seed}/best.pt")
     path = out / f"test_dqn_{exp}_seed{seed}_{dens}_{kind}_{sc}.mp4"
     got = video.record_episode(pol, dens, sc, path, title=f"DQN {exp} seed {seed} | {dens} | {kind}")
+    logged_ct = "" if pd.isna(r["crash_type"]) else r["crash_type"]
     match = (got["collision"] == r["collision"] and abs(got["distance_m"] - r["distance_m"]) < 1e-6
-             and got["lane_changes"] == r["lane_changes"])
+             and got["lane_changes"] == r["lane_changes"] and got["crash_type"] == logged_ct)
     rows.append({"kind": kind, "experiment": exp, "train_seed": seed, "density": dens,
                  "scenario_seed": sc, "collision": got["collision"], "distance_m": got["distance_m"],
                  "lane_changes": got["lane_changes"], "crash_type": got["crash_type"],

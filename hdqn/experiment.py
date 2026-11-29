@@ -2,6 +2,7 @@
 
     python3 -m hdqn.experiment train     [--experiments main pen0 ...] [--seeds 0 1 2]
                                          [--tag NAME] [--set key=value ...]
+    python3 -m hdqn.experiment pilot     --tag NAME ...   (train with a required tag)
     python3 -m hdqn.experiment tune-rule [--episodes 50]
     python3 -m hdqn.experiment evaluate  --split development|test [--episodes 100] [--experiments ...]
     python3 -m hdqn.experiment aggregate --split ...
