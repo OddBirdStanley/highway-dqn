@@ -1,0 +1,24 @@
+[experiment] queue main seed0 -> runs/main/seed0/train.log
+[experiment] queue main seed1 -> runs/main/seed1/train.log
+[experiment] queue main seed2 -> runs/main/seed2/train.log
+[experiment] queue pen0 seed0 -> runs/pen0/seed0/train.log
+[experiment] queue pen0 seed1 -> runs/pen0/seed1/train.log
+[experiment] queue pen0 seed2 -> runs/pen0/seed2/train.log
+[experiment] queue pen3 seed0 -> runs/pen3/seed0/train.log
+[experiment] queue pen3 seed1 -> runs/pen3/seed1/train.log
+[experiment] queue pen3 seed2 -> runs/pen3/seed2/train.log
+[experiment] queue pen10 seed0 -> runs/pen10/seed0/train.log
+[experiment] queue pen10 seed1 -> runs/pen10/seed1/train.log
+[experiment] queue pen10 seed2 -> runs/pen10/seed2/train.log
+[experiment] done runs/pen10/seed0 (1481.3 s) -> runs/pen10/seed0/best.pt
+[experiment] done runs/main/seed0 (1579.3 s) -> runs/main/seed0/best.pt
+[experiment] done runs/pen0/seed1 (1834.8 s) -> runs/pen0/seed1/best.pt
+[experiment] done runs/pen10/seed2 (1845.4 s) -> runs/pen10/seed2/best.pt
+[experiment] done runs/pen3/seed1 (2127.3 s) -> runs/pen3/seed1/best.pt
+[experiment] done runs/pen10/seed1 (2175.9 s) -> runs/pen10/seed1/best.pt
+[experiment] done runs/main/seed1 (2205.1 s) -> runs/main/seed1/best.pt
+[experiment] done runs/pen0/seed0 (2226.2 s) -> runs/pen0/seed0/best.pt
+[experiment] done runs/pen0/seed2 (2230.8 s) -> runs/pen0/seed2/best.pt
+[experiment] done runs/pen3/seed2 (2235.3 s) -> runs/pen3/seed2/best.pt
+[experiment] done runs/main/seed2 (2271.5 s) -> runs/main/seed2/best.pt
+[experiment] done runs/pen3/seed0 (2287.2 s) -> runs/pen3/seed0/best.pt

@@ -1,0 +1,18 @@
+{
+  "steps": 60000,
+  "updates": 59001,
+  "episodes": 2370,
+  "elapsed_s": 2286.245036171,
+  "val_elapsed_s": 788.0458613819937,
+  "steps_per_s": 26.24390607775268,
+  "best_step": 50000,
+  "best_return": 26.479077791449036,
+  "versions": {
+    "highway-env": "1.12.1",
+    "gymnasium": "1.2.2",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "python": "3.14.5"
+  }
+}
