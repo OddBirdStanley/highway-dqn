@@ -5,7 +5,7 @@ import imageio.v2 as imageio
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from . import envs
+from . import envs, evaluate
 
 HOLD_S = 1.0
 
@@ -54,67 +54,42 @@ def _banner(img, title, t, action, speed, crashed):
     return np.asarray(im)
 
 
-def _crash_type(base, last_action, lane_before, lane_after):
-    ego = base.vehicle
-    if not ego.crashed:
-        return ""
-    others = [v for v in base.road.vehicles if v is not ego and v.crashed]
-    if not others:
-        return "unknown"
-    o = min(others, key=lambda v: abs(v.position[0] - ego.position[0]) + abs(v.position[1] - ego.position[1]))
-    dx, dy = o.position[0] - ego.position[0], abs(o.position[1] - ego.position[1])
-    if last_action in (0, 2) and lane_before != lane_after or dy > envs.LANE_WIDTH * 0.4 and last_action in (0, 2):
-        return "lane_change"
-    if dy < envs.LANE_WIDTH * 0.4:
-        return "rear_end" if dx > 0 else "struck_from_behind"
-    return "side"
+class _Filming:
+    """Policy wrapper for evaluate.run_episode: before each decision it captures the current
+    frame, then labels the intermediate frames of the coming step with the chosen action.
+    Rendering only draws, so the rollout and its metrics are evaluate's own."""
+
+    def __init__(self, policy, base, cap):
+        self.policy, self.base, self.cap = policy, base, cap
+        self.name = getattr(policy, "name", "policy")
+
+    def reset(self, seed=None):
+        self.policy.reset(seed)
+
+    def act(self, obs):
+        if self.base.viewer is None:
+            self.base.render()  # opens the viewer so intermediate frames are captured
+            # envs.py sets SDL_VIDEODRIVER=dummy, which makes the viewer skip drawing; the
+            # offscreen surface draws fine without a display, so re-enable it.
+            self.base.viewer.enabled = True
+        self.cap._capture_frame()
+        a = int(self.policy.act(obs))
+        self.cap.action = envs.ACTIONS[a]
+        return a
 
 
 def record_episode(policy, density, scenario_seed, path, title=None):
-    """Run `policy` greedily on one scenario and write an MP4; return the episode metrics row."""
+    """Roll `policy` on one scenario via evaluate.run_episode and write an MP4; return its
+    metrics row (evaluate.ROW_COLUMNS, crash type included, plus density and n_frames)."""
     env = envs.make_env(density, render=True)
     base = env.unwrapped
     cap = FrameCapture(base)
     base.set_record_video_wrapper(cap)
     fps = float(base.config["simulation_frequency"])
     try:
-        policy.reset(scenario_seed)
-        obs, _ = env.reset(seed=scenario_seed)
-        x0 = float(base.vehicle.position[0])
-        base.render()  # opens the viewer so intermediate frames are captured
-        # envs.py sets SDL_VIDEODRIVER=dummy, which makes the viewer skip drawing; the
-        # offscreen surface draws fine without a display, so re-enable it.
-        base.viewer.enabled = True
-        cap.frames.append((np.asarray(base.render()).copy(), 0.0, float(base.vehicle.speed), False, None))
-        total, steps, lane_changes, requests, speeds, crash_type = 0.0, 0, 0, 0, [], ""
-        counts = np.zeros(envs.N_ACTIONS, dtype=int)
-        done = False
-        while not done:
-            a = int(policy.act(obs))
-            cap.action = envs.ACTIONS[a]
-            lane0 = base.vehicle.lane_index[2]
-            obs, r, term, trunc, _ = env.step(a)
-            cap.frames.append((np.asarray(base.render()).copy(), base.steps / fps, float(base.vehicle.speed),
-                               bool(base.vehicle.crashed), cap.action))
-            lane1 = base.vehicle.lane_index[2]
-            total += float(r)
-            steps += 1
-            counts[a] += 1
-            requests += a in (0, 2)
-            lane_changes += lane0 != lane1
-            speeds.append(float(base.vehicle.speed))
-            if term:
-                crash_type = _crash_type(base, a, lane0, lane1)
-            done = term or trunc
-        crashed = bool(base.vehicle.crashed)
-        dist = float(base.vehicle.position[0]) - x0
-        dur = steps / base.config["policy_frequency"]
-        row = {"scenario_seed": scenario_seed, "density": density, "collision": int(crashed),
-               "completion": int(not crashed), "steps": steps, "duration_s": dur, "distance_m": dist,
-               "avg_speed_mps": dist / dur, "mean_speed_mps": float(np.mean(speeds)),
-               "lane_changes": int(lane_changes), "lane_changes_per_min": lane_changes / dur * 60.0,
-               "lane_change_requests": int(requests), "return": total,
-               **{f"a{i}": int(c) for i, c in enumerate(counts)}, "crash_type": crash_type}
+        row, _ = evaluate.run_episode(env, _Filming(policy, base, cap), scenario_seed)
+        cap._capture_frame()  # final state
+        row["density"] = density
     finally:
         env.close()
 

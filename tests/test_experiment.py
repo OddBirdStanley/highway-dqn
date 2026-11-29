@@ -232,9 +232,15 @@ def test_select_video_episodes():
 
 # ---- evaluate wiring (stub policies and rollouts) ---------------------------------------------
 
+def _write_config(run_dir, seed, collision_reward, **dqn_overrides):
+    ident = dqn._run_identity(DQNConfig(**dqn_overrides), seed, collision_reward)
+    (run_dir / "config.json").write_text(json.dumps(ident))
+
+
 def _stub_runs(runs, results):
     for d in ["main/seed0", "main/seed1", "main/seed0_interrupted_123", "pen3/seed2"]:
         (runs / d).mkdir(parents=True)
+        _write_config(runs / d, int(d[-1]), experiment.EXPERIMENTS[d.split("/")[0]])
     for d in ["main/seed0", "main/seed0_interrupted_123", "pen3/seed2"]:
         (runs / d / "best.pt").write_bytes(d.encode())
         (runs / d / "complete.json").write_text("{}")
@@ -296,6 +302,57 @@ def test_evaluate_wiring(tmp_path, monkeypatch):
     assert experiment.main(["aggregate", "--split", "development", "--results-dir", str(results)]) == 0
     for name in ["per_run.csv", "summary.csv", "crash_types.csv", "tables.md"]:
         assert (out / name).exists()
+
+
+def test_evaluate_refuses_mislabelled_or_mixed_runs(tmp_path, monkeypatch):
+    runs, results = tmp_path / "runs", tmp_path / "results"
+    _stub_runs(runs, results)
+    monkeypatch.setattr(evaluate, "run_episodes", lambda *a, **k: pytest.fail("evaluated"))
+    argv = ["evaluate", "--split", "development", "--episodes", "2", "--runs-dir", str(runs),
+            "--results-dir", str(results), "--experiments", "main", "pen3"]
+    pen3 = runs / "pen3" / "seed2"
+    _write_config(pen3, 2, -1.0)  # pen3 folder holding a main-reward run
+    assert experiment.main(argv) == 2
+    _write_config(pen3, 2, -3.0, total_steps=2_000)  # unequal budget vs main
+    assert experiment.main(argv) == 2
+    _write_config(pen3, 2, -3.0, device="cuda")  # device does not matter
+    experiment.check_run_configs(experiment.discover_runs(runs, ["main", "pen3"]))
+    (runs / "tag" / "seed0").mkdir(parents=True)  # unknown folders: only seeds pooled
+    _write_config(runs / "tag" / "seed0", 0, -1.0, gamma=0.8)
+    (runs / "tag" / "seed0" / "best.pt").write_bytes(b"t")
+    (runs / "tag" / "seed0" / "complete.json").write_text("{}")
+    experiment.check_run_configs(experiment.discover_runs(runs, ["main", "tag"]))
+    (runs / "tag" / "seed1").mkdir()
+    for f in ["best.pt", "complete.json"]:
+        (runs / "tag" / "seed1" / f).write_bytes(b"{}")
+    _write_config(runs / "tag" / "seed1", 1, -1.0, gamma=0.9)
+    with pytest.raises(experiment.UsageError):
+        experiment.check_run_configs(experiment.discover_runs(runs, ["tag"]))
+
+
+def test_videos_match_requires_crash_type(tmp_path, monkeypatch):
+    from hdqn import video
+    out = tmp_path / "results" / "development"
+    out.mkdir(parents=True)
+    ep = synthetic_episodes().query("policy == 'rule_based'").assign(split="development")
+    ep.to_csv(out / "episodes.csv", index=False)
+    experiment.write_json(out / "manifest.json", {"rule_params": {"min_gap_m": 8.0}})
+    logged = {(r.density, r.scenario_seed): r for r in ep.itertuples()}
+    wrong = {"rear_end": "side", "side": "rear_end", "": ""}
+    state = {"wrong": True}
+
+    def fake_record(policy, density, scenario_seed, path, title=None):
+        r = logged[(density, scenario_seed)]
+        ct = wrong[r.crash_type] if state["wrong"] else r.crash_type
+        return {"collision": r.collision, "distance_m": r.distance_m, "crash_type": ct}
+    monkeypatch.setattr(video, "record_episode", fake_record)
+    monkeypatch.setattr(experiment, "make_policy", lambda spec: None)
+    argv = ["videos", "--split", "development", "--results-dir", str(tmp_path / "results")]
+    assert experiment.main(argv) == 1  # same collision and distance, other crash type
+    state["wrong"] = False
+    assert experiment.main(argv) == 0
+    index = pd.read_csv(tmp_path / "results" / "videos" / "index.csv")
+    assert index["match"].all() and (index["kind"] == "failure").any()
 
 
 # ---- end to end with the real modules (tiny budget) --------------------------------------------

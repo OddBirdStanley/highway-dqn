@@ -384,6 +384,32 @@ def discover_runs(runs_dir, experiments):
     return sorted(found, key=lambda r: (r[0], r[1]))
 
 
+def check_run_configs(runs):
+    """Refuse runs that would be mislabelled or pooled unfairly: a known experiment's runs must
+    use its collision reward; seeds of one experiment, and all known experiments (equal
+    budgets), must share the DQN and env config (collision reward and device aside)."""
+    groups = {}
+    for exp, seed, best in runs:
+        run_dir = Path(best).parent
+        cfg = read_json(run_dir / "config.json")
+        if not isinstance(cfg, dict) or not {"dqn", "env", "collision_reward"} <= set(cfg):
+            raise UsageError(f"{run_dir}: config.json missing or incomplete")
+        if exp in EXPERIMENTS and cfg["collision_reward"] != EXPERIMENTS[exp]:
+            raise UsageError(f"{run_dir}: trained with collision_reward {cfg['collision_reward']}, "
+                             f"but {exp} means {EXPERIMENTS[exp]}")
+        setup = {"dqn": {k: v for k, v in cfg["dqn"].items() if k != "device"},
+                 "env": {k: v for k, v in cfg["env"].items() if k != "collision_reward"}}
+        groups.setdefault(None if exp in EXPERIMENTS else exp, []).append((run_dir, setup))
+    for items in groups.values():
+        ref_dir, ref = items[0]
+        for run_dir, setup in items[1:]:
+            if setup != ref:
+                diff = sorted(f"{part}.{k}" for part in ref for k in set(ref[part]) | set(setup[part])
+                              if ref[part].get(k) != setup[part].get(k))
+                raise UsageError(f"{run_dir} and {ref_dir} differ in {diff}; "
+                                 "retrain so pooled runs share one config")
+
+
 def policy_specs(runs_dir, results_dir, experiments):
     specs = [{"label": "random", "policy": "random", "experiment": BASELINE, "train_seed": NO_SEED,
               "kind": "random", "seed": RANDOM_POLICY_SEED,
@@ -396,7 +422,9 @@ def policy_specs(runs_dir, results_dir, experiments):
         specs.append({"label": "rule_based", "policy": "rule_based", "experiment": BASELINE,
                       "train_seed": NO_SEED, "kind": "rule", "params": rule,
                       "code": code_hash("envs", "evaluate", "policies")})
-    for exp, seed, best in discover_runs(runs_dir, experiments):
+    runs = discover_runs(runs_dir, experiments)
+    check_run_configs(runs)
+    for exp, seed, best in runs:
         specs.append({"label": f"{exp}_seed{seed}", "policy": "dqn", "experiment": exp,
                       "train_seed": seed, "kind": "dqn", "checkpoint": str(best),
                       "sha256": sha256_file(best), "code": code_hash("envs", "evaluate", "dqn")})
@@ -822,7 +850,8 @@ def cmd_videos(args):
             continue
         row.update(res)
         row["match"] = bool(res["video_collision"] == row["collision"]
-                            and abs(res["video_distance_m"] - row["distance_m"]) <= 1e-6)
+                            and abs(res["video_distance_m"] - row["distance_m"]) <= 1e-6
+                            and res["video_crash_type"] == row["crash_type"])
         rows.append(row)
         _log(f"{Path(row['path']).name}: collision {row['collision']} "
              f"distance {row['distance_m']:.1f} m crash_type {row['crash_type'] or '-'} "

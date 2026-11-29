@@ -1,7 +1,8 @@
 import imageio.v2 as imageio
 import numpy as np
 
-from hdqn import envs, video
+from hdqn import envs, evaluate, video
+from hdqn.policies import RandomPolicy
 
 
 class Fixed:
@@ -61,3 +62,16 @@ def test_record_episode(tmp_path):
         traj2.append((round(float(v.position[0]), 6), round(float(v.position[1]), 6), round(r, 9)))
     assert traj2 == traj
     assert len(cap.frames) == row["steps"] * 4
+
+
+def test_video_row_is_evaluate_row(tmp_path):
+    # Rear-end crash that the old end-of-step rule in video.py called "side".
+    seed = envs.DEVELOPMENT_SEED0 + 26
+    row = video.record_episode(RandomPolicy(0), "dense", seed, tmp_path / "c.mp4")
+    env = envs.make_env("dense")
+    ref, _ = evaluate.run_episode(env, RandomPolicy(0), seed)
+    env.close()
+    assert {k: row[k] for k in evaluate.ROW_COLUMNS} == ref
+    assert row["collision"] == 1 and row["crash_type"] == "rear_end"
+    # initial frame + 5 per decision (4 intermediate + final) + hold
+    assert row["n_frames"] == 1 + 5 * row["steps"] + int(video.HOLD_S * 5)
