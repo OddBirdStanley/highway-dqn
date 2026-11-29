@@ -1,0 +1,9 @@
+{
+  "checks_s": 0.18,
+  "selector_comparison_s": 0.22,
+  "training_s": 4177.71,
+  "evaluation_s": 597.69,
+  "outputs_s": 3.47,
+  "total_s": 4781.01,
+  "jobs": 6
+}
