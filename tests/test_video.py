@@ -1,5 +1,7 @@
 import imageio.v2 as imageio
 import numpy as np
+import pytest
+from highway_env.road.graphics import LaneGraphics
 
 from hdqn import envs, evaluate, video
 from hdqn.policies import RandomPolicy
@@ -73,5 +75,56 @@ def test_video_row_is_evaluate_row(tmp_path):
     env.close()
     assert {k: row[k] for k in evaluate.ROW_COLUMNS} == ref
     assert row["collision"] == 1 and row["crash_type"] == "rear_end"
-    # initial frame + 5 per decision (4 intermediate + final) + hold
-    assert row["n_frames"] == 1 + 5 * row["steps"] + int(video.HOLD_S * 5)
+    # initial frame + 5 per decision (4 intermediate + final) + hold at the output fps
+    fps = envs.BASE_CONFIG["simulation_frequency"]
+    per_decision = fps // envs.BASE_CONFIG["policy_frequency"]
+    assert row["n_frames"] == 1 + per_decision * row["steps"] + int(video.HOLD_S * fps)
+
+
+class Spy:
+    """Random policy that records the lane-dash constants at each decision; optionally raises."""
+    name = "spy"
+
+    def __init__(self, fail_at=None):
+        self.inner, self.fail_at, self.seen = RandomPolicy(0), fail_at, []
+
+    def reset(self, seed=None):
+        self.inner.reset(seed)
+
+    def act(self, obs):
+        self.seen.append((LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH))
+        if len(self.seen) == self.fail_at:
+            raise RuntimeError("policy failed")
+        return self.inner.act(obs)
+
+
+def test_dashes_patched_only_while_recording(tmp_path):
+    orig = (LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH)
+    assert orig != (video.DASH_PERIOD_M, video.DASH_LENGTH_M)
+    spy = Spy()
+    video.record_episode(spy, "dense", envs.DEVELOPMENT_SEED0 + 26, tmp_path / "a.mp4")
+    assert spy.seen and set(spy.seen) == {(video.DASH_PERIOD_M, video.DASH_LENGTH_M)}
+    assert (LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH) == orig
+    spy = Spy(fail_at=2)
+    with pytest.raises(RuntimeError, match="policy failed"):
+        video.record_episode(spy, "dense", envs.DEVELOPMENT_SEED0 + 26, tmp_path / "b.mp4")
+    assert spy.seen[-1] == (video.DASH_PERIOD_M, video.DASH_LENGTH_M)
+    assert (LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH) == orig
+
+
+def test_mp4_real_time_with_caption_strip(tmp_path):
+    p = tmp_path / "c.mp4"
+    row = video.record_episode(Fixed(SEQ), "dense", 123, p)  # 5 s: past SETTLING_S
+    r = imageio.get_reader(str(p))
+    assert r.get_meta_data()["fps"] == envs.BASE_CONFIG["simulation_frequency"]
+    frames = [np.asarray(f) for f in r]
+    r.close()
+    assert len(frames) == row["n_frames"]
+    h, w, _ = frames[0].shape
+    assert (h, w) == (150 + video.CAPTION_H, 600) and h % 2 == 0
+    font = video._font(11)
+    assert max(font.getlength(s) for s in (video.CAPTION, video.SETTLING)) <= w - 12
+    # the strip carries the settling note only while t < SETTLING_S
+    strip = lambda f: f[150:].astype(int)
+    first, last = strip(frames[0]), strip(frames[-1])
+    assert (first[20:] > 128).any() and not (last[20:] > 128).any()

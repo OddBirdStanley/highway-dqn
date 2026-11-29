@@ -817,7 +817,7 @@ if EPISODES is not None:
 """)
 
 md(r"""
-**Videos.** `videos --split test` re-simulates the selected episodes with rendering: for the DQN `main` median seed and for the rule-based policy, at moderate and dense density, the first collision-free episode and the first two crashes. It checks that each video reproduces the logged episode (`match`). One success and one failure are embedded below; the others are linked.
+**Videos.** `videos --split test` re-simulates the selected episodes with rendering: for the DQN `main` median seed and for the rule-based policy, at moderate and dense density, the first collision-free episode and the first two crashes. It checks that each video reproduces the logged episode (`match`). Videos play in real time, carry a caption strip below the road, and redraw lane dashes 18 m apart during recording to avoid a strobe effect. One success and one failure are embedded below; the others are linked.
 """)
 
 code(r"""

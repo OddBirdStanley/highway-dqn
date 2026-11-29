@@ -48,7 +48,7 @@ jupyter nbconvert --to notebook --execute --inplace proj.ipynb
 - `runs/pilot/<tag>/seed<k>/` and `runs/<experiment>/seed<k>/`: one folder per training run, holding `config.json`, `train_episodes.csv`, `losses.csv`, `validation.csv`, `best.pt`, `last.pt`, `complete.json` and `train.log`.
 - `results/rule_params.json`, `results/rule_tuning.csv`: the tuned rule-based thresholds and the full grid.
 - `results/test/`: `episodes.csv` (one row per episode), `per_run.csv`, `summary.csv`, `crash_types.csv`, `tables.md`, `manifest.json`, and step logs in `logs/*.csv.gz`.
-- `results/videos/`: success/failure clips listed in `index.csv`, extra failure-mode clips in `extra_index.csv`.
+- `results/videos/`: success/failure clips listed in `index.csv`, extra failure-mode clips in `extra_index.csv`. They play in real time (5 fps, one frame per simulation step) with a caption strip below the road; lane dashes are drawn 18 m apart while recording so they do not strobe (diagnosis in `diagnostics/video_strobe/`).
 - `results/figures/`: learning curves, the main comparison, the penalty experiment, action shares and crash types (PNG + PDF).
 - `runs/scratch/` is git-ignored smoke-test output, not results.
 

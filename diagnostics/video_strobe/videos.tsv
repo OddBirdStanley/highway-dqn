@@ -1,0 +1,13 @@
+light_weaving	test_dqn_main_seed0_light_weaving_2000000005	dqn:runs/main/seed0/best.pt	light	2000000005	DQN main seed 0 | light | weaving
+mod_success	test_dqn_main_seed0_moderate_success1_2000000000	dqn:runs/main/seed0/best.pt	moderate	2000000000	DQN main seed 0 | moderate
+dense_failure1	test_dqn_main_seed0_dense_failure1_2000000000	dqn:runs/main/seed0/best.pt	dense	2000000000	DQN main seed 0 | dense
+rule_mod_success	test_rule_based_moderate_success1_2000000000	rule	moderate	2000000000	Rule-based | moderate
+dense_failure2	test_dqn_main_seed0_dense_failure2_2000000002	dqn:runs/main/seed0/best.pt	dense	2000000002	DQN main seed 0 | dense
+dense_success1	test_dqn_main_seed0_dense_success1_2000000001	dqn:runs/main/seed0/best.pt	dense	2000000001	DQN main seed 0 | dense
+s2_mod_failure	test_dqn_main_seed2_moderate_failure_2000000015	dqn:runs/main/seed2/best.pt	moderate	2000000015	DQN main seed 2 | moderate | failure
+pen0_aggressive	test_dqn_pen0_seed0_moderate_aggressive_2000000001	dqn:runs/pen0/seed0/best.pt	moderate	2000000001	DQN pen0 seed 0 | moderate | aggressive
+rule_dense_failure1	test_rule_based_dense_failure1_2000000000	rule	dense	2000000000	Rule-based | dense
+rule_dense_failure2	test_rule_based_dense_failure2_2000000001	rule	dense	2000000001	Rule-based | dense
+rule_dense_success1	test_rule_based_dense_success1_2000000005	rule	dense	2000000005	Rule-based | dense
+rule_mod_failure1	test_rule_based_moderate_failure1_2000000012	rule	moderate	2000000012	Rule-based | moderate
+rule_mod_failure2	test_rule_based_moderate_failure2_2000000014	rule	moderate	2000000014	Rule-based | moderate

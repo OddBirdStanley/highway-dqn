@@ -1,13 +1,23 @@
 """Episode videos with every simulation frame and a text banner (proposal role C)."""
+import contextlib
 from pathlib import Path
 
 import imageio.v2 as imageio
 import numpy as np
+from highway_env.road.graphics import LaneGraphics
 from PIL import Image, ImageDraw, ImageFont
 
 from . import envs, evaluate
 
 HOLD_S = 1.0
+# Lane dashes while recording. highway-env's 4.33 m period aliases at 0.2 s per frame (dashes
+# creep forward at 20 m/s); 18 m is three times the ego's maximum 6 m per frame.
+DASH_PERIOD_M = 18.0
+DASH_LENGTH_M = 6.0
+CAPTION = "Camera follows the green ego car. Real time."
+SETTLING = "Traffic settling: cars spawn closer than their desired gap and brake."
+SETTLING_S = 3.0
+CAPTION_H = 36  # px strip below the frame; even, as yuv420p needs
 
 
 class FrameCapture:
@@ -54,6 +64,29 @@ def _banner(img, title, t, action, speed, crashed):
     return np.asarray(im)
 
 
+def _caption(img, t):
+    """Append the caption strip below the frame, so the road stays uncovered."""
+    h, w, _ = img.shape
+    im = Image.new("RGB", (w, h + CAPTION_H), (0, 0, 0))
+    im.paste(Image.fromarray(img).convert("RGB"), (0, 0))
+    d = ImageDraw.Draw(im)
+    font = _font(max(11, h // 22))
+    for i, line in enumerate([CAPTION] + ([SETTLING] if t < SETTLING_S else [])):
+        d.text((6, h + 4 + 16 * i), line, fill=(255, 255, 255), font=font)
+    return np.asarray(im)
+
+
+@contextlib.contextmanager
+def _long_dashes():
+    """Draw lane dashes DASH_PERIOD_M apart; LaneGraphics' classmethods read these attributes."""
+    old = LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH
+    LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH = DASH_PERIOD_M, DASH_LENGTH_M
+    try:
+        yield
+    finally:
+        LaneGraphics.STRIPE_SPACING, LaneGraphics.STRIPE_LENGTH = old
+
+
 class _Filming:
     """Policy wrapper for evaluate.run_episode: before each decision it captures the current
     frame, then labels the intermediate frames of the coming step with the chosen action.
@@ -85,21 +118,21 @@ def record_episode(policy, density, scenario_seed, path, title=None):
     base = env.unwrapped
     cap = FrameCapture(base)
     base.set_record_video_wrapper(cap)
-    fps = float(base.config["simulation_frequency"])
+    output_fps = float(base.config["simulation_frequency"])  # one frame per sim step: real time
     try:
-        row, _ = evaluate.run_episode(env, _Filming(policy, base, cap), scenario_seed)
-        cap._capture_frame()  # final state
+        with _long_dashes():
+            row, _ = evaluate.run_episode(env, _Filming(policy, base, cap), scenario_seed)
+            cap._capture_frame()  # final state
         row["density"] = density
     finally:
         env.close()
 
-    out = []
-    for img, t, sp, cr, act in cap.frames:
-        out.append(_banner(img, title, t, act or "-", sp, cr))
-    out.extend([out[-1]] * int(HOLD_S * fps))
+    out = [_caption(_banner(img, title, t, act or "-", sp, cr), t)
+           for img, t, sp, cr, act in cap.frames]
+    out.extend([out[-1]] * int(HOLD_S * output_fps))  # end hold of HOLD_S seconds
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with imageio.get_writer(str(path), fps=fps * 2, codec="libx264", macro_block_size=2,
+    with imageio.get_writer(str(path), fps=output_fps, codec="libx264", macro_block_size=2,
                             pixelformat="yuv420p", quality=7) as w:
         for f in out:
             w.append_data(f)

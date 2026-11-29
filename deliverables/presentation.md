@@ -141,6 +141,7 @@ Slide 10 gets 1:00. Slide 1 gets 0:30, and slides 2 and 4 get 0:40 each. Every o
 | Collision rate oscillating late in training (pilots) | larger replay buffer; checkpoint chosen on validation every 2,500 steps |
 | Crash type misread after impact: both cars brake, and a faster ego slides through its partner, so a rear-end looks like "struck from behind" | classify each crash at the simulation frame where it happens |
 | Black video frames under the headless SDL "dummy" driver | re-enable the off-screen viewer; rendering does not change the simulation |
+| Lane dashes strobed in the videos, so cars looked as if they drove backwards | render-only fix: longer lane dashes while recording, real-time playback, a caption |
 | Fair comparisons need identical scenarios | determinism checks: same policy and seed give the same episode; pilot-2 runs bit-identical to pilot 1 until the buffer would overwrite; every video re-simulated and matched to its logged episode |
 | Stale or mixed results | evaluation refuses runs with mismatched configs; cached results keyed by seeds, checkpoint hash and code hash |
 | Machine load: 30–46 steps/s per process | about 27–33 min per 60k-step pilot run; parallel processes |
