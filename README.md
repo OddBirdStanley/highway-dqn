@@ -1,0 +1,55 @@
+# highway-dqn
+
+A DQN agent (PyTorch) that learns lane-change and speed decisions in HighwayEnv's `highway-fast-v0` from a 25-value kinematic observation. It is compared with a random policy and a rule-based lane-keeping policy across light, moderate and dense traffic, on the same observation and the same evaluation scenarios. A second experiment varies the collision penalty while keeping training budgets equal. The binding scope is `../root_proposal.txt`. `proj.ipynb` walks through the method and presents the saved results.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `proj.ipynb` | project notebook: explanations, fast checks, tiny training demo, saved results |
+| `hdqn/envs.py` | pinned `highway-fast-v0` config, observation flattening, densities, seed ranges |
+| `hdqn/policies.py` | random and rule-based policies, rule-threshold tuning |
+| `hdqn/dqn.py` | Q-network, replay buffer, target network, training loop, checkpoints |
+| `hdqn/evaluate.py` | rollouts, episode metrics, crash types, step logs |
+| `hdqn/experiment.py` | command-line pipeline (tune-rule, pilot, train, evaluate, aggregate, figures, videos) |
+| `hdqn/plots.py`, `hdqn/video.py` | figures and episode videos |
+| `tests/` | pytest suite |
+| `DESIGN.md` | design contract and fixed decisions |
+| `VALIDATION.md` | review of the notebook as first received (commit 97d33eb) |
+| `appendix/vehicle_selection/` | out-of-scope vehicle-selection study (see below) |
+
+## Environment
+
+Python 3.14.5 on CPU, with highway-env 1.12.1, gymnasium 1.2.2, torch 2.12.0, numpy 2.4.6, pandas 3.0.3, scipy 1.17.1, matplotlib 3.10.9, imageio 2.38.1 + imageio-ffmpeg 0.6.0, pygame-ce 2.5.8 and Pillow 12.2.0. Tests need pytest 9.1.1. Running the notebook needs Jupyter (nbconvert 7.17.1, ipykernel 7.2.0). Rendering runs headless because `hdqn.envs` sets `SDL_VIDEODRIVER=dummy`.
+
+## Reproduce
+
+Run from the repository root. Every command skips work whose inputs have not changed, and `--jobs N` runs N processes.
+
+```sh
+python3 -m pytest -q tests
+python3 -m hdqn.experiment tune-rule --episodes 50 --jobs 4
+python3 -m hdqn.experiment pilot --runs-dir runs/pilot --tag g0.9 --seeds 100 101 \
+    --set total_steps=60000 gamma=0.9 --jobs 2           # one tag per pilot setting
+python3 -m hdqn.experiment train --seeds 0 1 2 --set <pilot choices> --jobs 6   # main, pen0, pen3, pen10
+python3 -m hdqn.experiment evaluate --split test --episodes 100 --jobs 6
+python3 -m hdqn.experiment aggregate --split test
+python3 -m hdqn.experiment figures --split test
+python3 -m hdqn.experiment videos --split test --jobs 4
+jupyter nbconvert --to notebook --execute --inplace proj.ipynb
+```
+
+`evaluate --split development` gives a sanity pass before the one-time test evaluation. The notebook prints the exact `--set` overrides of the final runs, read from `runs/main/seed0/config.json`.
+
+## Results
+
+- `runs/pilot/<tag>/seed<k>/` and `runs/<experiment>/seed<k>/`: one folder per training run, holding `config.json`, `train_episodes.csv`, `losses.csv`, `validation.csv`, `best.pt`, `last.pt`, `complete.json` and `train.log`.
+- `results/rule_params.json`, `results/rule_tuning.csv`: the tuned rule-based thresholds and the full grid.
+- `results/test/`: `episodes.csv` (one row per episode), `per_run.csv`, `summary.csv`, `crash_types.csv`, `tables.md`, `manifest.json`, and step logs in `logs/*.csv.gz`.
+- `results/figures/`: learning curves, the main comparison, the penalty experiment, action shares and crash types (PNG + PDF).
+- `results/videos/`: selected successes and failures, indexed in `index.csv`.
+- `runs/scratch/` is git-ignored smoke-test output, not results.
+
+## Appendix
+
+`appendix/vehicle_selection/` keeps the notebook's original study, *which vehicles should a highway DQN observe?*, at the owner's request. It is **outside the proposal's scope** and uses its own environment settings: 10 Hz simulation, 5 Hz policy, 30 vehicles and a 120 m sensor. Run it with `python3 -m appendix.vehicle_selection.run --mode pilot --jobs 6`, then `--mode full --allow-full`. Results go to `appendix/vehicle_selection/results/vehicle_selection_v1/<mode>/`. `PORTING.md` lists the changes made in the port, and Appendix A of the notebook summarises the study.
