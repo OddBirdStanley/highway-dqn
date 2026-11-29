@@ -49,3 +49,8 @@ The larger buffer lowers late collision rates in all four pairs (forgetting expl
 - Budget: 60,000 environment interactions per run (the horizon the pilots cover; returns plateau from ~20k, and validation-based checkpoint selection guards against late oscillation).
 - Validation: 50 episodes every 2,500 steps (pilots used 30) to make checkpoint selection less noisy.
 - Same settings for main and the penalty variants (pen0, pen3, pen10); training seeds 0, 1, 2 (disjoint from pilot seeds 100, 101).
+
+## Appendix: vehicle-selection study, full preset (original notebook design, unchanged)
+9 runs (nearest / risk / risk_no_closing x seeds 7, 17, 27), 150k steps each at 5 Hz policy, gamma 0.99, test split, 100 episodes per density. 80 min wall at 6 jobs.
+Collision rate (mean over seeds): light 0.28 / 0.61 / 0.47, moderate 0.96 / 0.95 / 0.93, dense 1.00 / 1.00 / 0.99 (nearest / risk / risk_no_closing).
+The collision partner was in the observation 1 s before impact in 669/670, 750/763, 692/715 eligible crashes. The base agent never learned to avoid collisions under that design, so the selection question is not answerable from these runs; observation coverage was not the bottleneck.
