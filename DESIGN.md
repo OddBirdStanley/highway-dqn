@@ -41,3 +41,10 @@ Step logs (optional, csv.gz): one row per decision: `scenario_seed, t, action, r
 - `policies.tune_rule_based(n_episodes=50, density="moderate", n_jobs=1, run_fn=None)`; `run_fn` defaults to `evaluate.run_episodes`.
 - `plots.make_all(runs_dir, results_dir, split) -> list[Path]` (reads only the CSVs above).
 - `video.record_episode(policy, density, scenario_seed, path, title=None) -> dict` (episode metrics row; mp4 at `path`).
+
+## Implementation notes (added after build)
+- Final DQN settings and their pilot evidence: `EXPERIMENT_LOG.md` (gamma 0.99, buffer 200k, 60k steps, 50 validation episodes every 2,500 steps).
+- `run_episodes` also returns `density_value`; crash type is decided at the simulation frame of the crash (post-crash sliding distorts end-of-step geometry); `video.record_episode` reuses `evaluate.run_episode`.
+- `evaluate` refuses runs whose `config.json` contradicts the experiment's collision reward or differs in budget/hyperparameters across seeds and experiments; per-(policy, density) parts are cached under `results/<split>/parts/` keyed by seeds, checkpoint hash and code hash.
+- Tables: DQN rows mean ± SD across training seeds with the per-seed range; baselines mean with 95% bootstrap interval over episodes. Rule-tuning ties break on lower collision rate.
+- Target speeds are the library default 20/25/30 m/s; the 20 m/s floor means a lane-keeping policy cannot follow slower leaders (reported, not changed).

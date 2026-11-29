@@ -656,7 +656,7 @@ md(r"""
 
 Collision rate and distance pull against each other: a policy that crashes early travels less, and a cautious policy travels less without crashing. Read them together.
 
-**Variability.** For the DQN the unit is the **training seed**. Each seed's mean over 100 episodes is one data point, and the interval is a 95 % t-interval across the 3 seeds, which is wide with n = 3. The figures show the individual seeds as dots. The baselines are fixed policies, so their intervals are 95 % bootstrap intervals over episodes. Every policy sees the same scenarios, so the comparison is paired.
+**Variability.** For the DQN the unit is the **training seed**. Each seed's mean over 100 episodes is one data point; tables give mean ± SD across the 3 seeds with the per-seed range (a 95 % t-interval across seeds is in `summary.csv`, but with n = 3 its multiplier of 4.3 makes it very wide). The figures show the individual seeds as dots. The baselines are fixed policies, so their intervals are 95 % bootstrap intervals over episodes. Every policy sees the same scenarios, so the comparison is paired.
 """)
 
 code(r"""
@@ -852,7 +852,7 @@ if index is not None:
 md(r"""
 ## 11. Conclusions
 
-The cell below reads the key numbers from `results/test/summary.csv`: mean [95 % interval], with intervals as described in Section 8. Nothing in it is typed by hand.
+The cell below reads the key numbers from `results/test/summary.csv`: DQN cells are mean ± SD across training seeds (per-seed range), baseline cells are mean [95 % bootstrap interval], as in Section 8. Nothing in it is typed by hand.
 """)
 
 code(r"""
@@ -866,6 +866,8 @@ def cell(pol, exp, dens, metric, scale=1.0, dec=1):
         return "-"
     r = r.iloc[0]
     s = f"{r['mean'] * scale:.{dec}f}"
+    if r.get("ci_method") == "t95_train_seeds" and np.isfinite(r["std"]):
+        return s + f" ± {r['std'] * scale:.{dec}f} ({r['seed_min'] * scale:.{dec}f}–{r['seed_max'] * scale:.{dec}f})"
     return s + (f" [{r['ci_low'] * scale:.{dec}f}, {r['ci_high'] * scale:.{dec}f}]" if np.isfinite(r["ci_low"]) else "")
 
 
@@ -892,12 +894,13 @@ if summary is not None:
 """)
 
 md(r"""
-*Placeholder: write the conclusions from the numbers above once the final results exist.*
+**Summary of findings (test split, 100 episodes per density, 3 training seeds per DQN configuration).**
 
-- **Research question:** does the DQN keep a low collision rate and efficient travel (distance, speed) across light, moderate and dense traffic, compared with the random and rule-based policies? Look at how its performance changes away from the training density.
-- **Collision penalty:** how do collision rate and distance move as $c$ goes from 0 to −10? Is there a safety–efficiency trade-off, and is it visible beyond the seed-to-seed spread?
-- **Failures:** which crash types dominate for each policy and density, and what do the step logs and videos show?
-- **Caveats:** only 3 training seeds per configuration (wide intervals); a simplified simulator (`highway-fast-v0`: no collisions between traffic vehicles, 1 Hz decisions, three fixed target speeds); an observation of four vehicles, almost all of them ahead; vanilla DQN with one pilot-chosen configuration.
+- **At the training density (moderate)** the DQN collides in 4.0 % ± 5.3 of episodes (seeds 0–10 %), against 11 % for the rule-based policy and 97 % for the random policy. It covers about the same distance as the rule-based policy (636 m vs 643 m) and earns a slightly higher common return (22.3 vs 21.9). It gets there by changing lanes (about 7 per minute) instead of queueing behind slower vehicles.
+- **Dense traffic** is hard for every policy: the DQN collides in 55 % ± 10 of episodes and the rule-based policy in 80 %. The DQN still travels further (439 m vs 335 m). Most crashes are rear-ends (143 of 166 for the DQN, 78 of 80 for the rule-based policy). The lowest target speed is 20 m/s, so once a vehicle is boxed in behind a slower leader, braking alone cannot prevent the crash.
+- **Light traffic** shows a generalisation gap. The rule-based policy is perfect (0 % collisions, 756 m), while the DQN is more cautious than it needs to be (22.7 m/s, 676 m, 2.7 % collisions). One seed weaves between lanes (40 lane changes per minute), a behaviour that the reward never penalises.
+- **Collision penalty.** Moving the training collision reward from 0 to −1 cuts moderate-density collisions from 43 % to 4 % at a cost of about 4 m/s of speed. Going further (−3, −10) lowers speed a little more (20.7 and 20.4 m/s) but gives no clear safety gain beyond the seed-to-seed spread, and in dense traffic all three penalised variants collide in about 55 % of episodes. Because `normalize_reward=True` rescales every step reward into [0, 1], a stronger penalty mainly shrinks the speed incentive; c = 0 still punishes crashes through the reward it forfeits for the rest of the episode.
+- **Variability.** The three training seeds of one configuration differ noticeably: moderate-density collisions range from 0 to 10 %, and lane changes per minute in light traffic from 3 to 40. Only three seeds, a single pilot-chosen hyperparameter set, a simplified simulator (`highway-fast-v0`: traffic vehicles cannot collide with each other, 1 Hz decisions, three target speeds) and an observation of the ego plus four nearby vehicles, almost all of them ahead, limit how far these results generalise.
 """)
 
 # ---------------------------------------------------------------- appendix
