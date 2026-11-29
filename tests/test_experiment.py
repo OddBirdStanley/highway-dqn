@@ -192,7 +192,8 @@ def test_aggregate_tables():
     assert "DQN pen10 (collision reward -10; 2 seeds)" in md
     coll = s[(s.policy == "dqn") & (s.experiment == "main") & (s.density == "light")
              & (s.metric == "collision")].iloc[0]
-    assert f"{coll['mean'] * 100:.1f} [{coll['ci_low'] * 100:.1f}, {coll['ci_high'] * 100:.1f}]" in md
+    assert (f"{coll['mean'] * 100:.1f} ± {coll['std'] * 100:.1f} "
+            f"({coll['seed_min'] * 100:.1f}–{coll['seed_max'] * 100:.1f})") in md
     for label, _, _ in experiment.TABLE_METRICS.values():
         assert md.count(f"### {label}") == 2
 

@@ -599,6 +599,7 @@ def summary_table(episodes, per_run=None, n_boot=N_BOOT, seed=BOOT_SEED):
             for m in metrics:
                 mean, std, lo, hi = t_interval(pr[m])
                 rows.append(dict(base, metric=m, mean=mean, std=std, ci_low=lo, ci_high=hi,
+                                 seed_min=float(pr[m].min()), seed_max=float(pr[m].max()),
                                  n=len(pr), ci_method="t95_train_seeds"))
         else:
             x = ep[metrics].to_numpy(float)
@@ -626,6 +627,9 @@ def crash_type_table(episodes):
 
 def _fmt(row, scale, dec):
     mean = row["mean"] * scale
+    if row.get("ci_method") == "t95_train_seeds" and np.isfinite(row.get("std", np.nan)):
+        return (f"{mean:.{dec}f} ± {row['std'] * scale:.{dec}f} "
+                f"({row['seed_min'] * scale:.{dec}f}–{row['seed_max'] * scale:.{dec}f})")
     if not np.isfinite(row["ci_low"]):
         return f"{mean:.{dec}f} (n={int(row['n'])})"
     return f"{mean:.{dec}f} [{row['ci_low'] * scale:.{dec}f}, {row['ci_high'] * scale:.{dec}f}]"
@@ -686,9 +690,10 @@ def tables_markdown(summary, crashes, split, n_episodes):
     parts = [f"# Evaluation results ({split} split)",
              f"Common evaluation reward (collision reward {EVAL_COLLISION_REWARD:g}) for every policy; "
              f"{n_episodes} episodes per policy and density on the same scenario seeds.",
-             "Cells: mean [95% interval]. DQN rows: mean over training seeds (each seed's mean "
-             "over episodes) with a t-interval across seeds. Baseline rows: mean over episodes "
-             f"with a percentile bootstrap interval ({N_BOOT} resamples, seed {BOOT_SEED}).",
+             "DQN rows: mean ± SD across training seeds (each seed's mean over episodes), with the "
+             "per-seed range in parentheses; 95% t-intervals across seeds are in summary.csv. "
+             "Baseline rows: mean over episodes [95% percentile bootstrap interval, "
+             f"{N_BOOT} resamples, seed {BOOT_SEED}].",
              "## Main comparison"]
     parts += _metric_tables(summary, main_groups) or ["No data."]
     crash_main = _crash_md(crashes, main_groups)
