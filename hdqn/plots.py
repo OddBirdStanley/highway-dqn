@@ -100,13 +100,18 @@ def _mean_curve(curves, n=200):
 
 
 def _learning_curves(runs, out_dir, window=50):
-    panels = [("train", "return", "Training return (moving average)", "Return per episode"),
-              ("val", "return", "Validation return", "Return per episode"),
-              ("val", "collision", "Validation collision rate", "Collision rate")]
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+    # Returns use each run's own training reward, so only main's return is plotted;
+    # collision rate and distance are comparable across penalties.
+    panels = [("train", "collision", "Training collision rate (moving avg.)", "Collision rate", None),
+              ("val", "collision", "Validation collision rate", "Collision rate", None),
+              ("val", "distance_m", "Validation distance", "Distance (m)", None),
+              ("val", "return", "Validation return (main reward only)", "Return per episode", "main")]
+    fig, axes = plt.subplots(1, 4, figsize=(16, 3.6))
     drawn = False
-    for ax, (kind, col, title, ylab) in zip(axes, panels):
+    for ax, (kind, col, title, ylab, only) in zip(axes, panels):
         for i, exp in enumerate(_ordered(runs)):
+            if only and exp != only and only in runs:
+                continue
             color, curves = _exp_color(exp, i), []
             for d in runs[exp].values():
                 df = d[kind]
