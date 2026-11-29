@@ -20,3 +20,32 @@ Mean validation return / collision rate per 10k-step block (30 episodes per vali
 
 Findings: higher gamma -> fewer collisions (a crash forfeits the rest of the episode's reward, which a short horizon discounts away). Q-values converge to plausible levels (~16 at gamma 0.95; no divergence), losses fall, yet collision rates climb again late in training, also in the training episodes. Interpretation (hypothesis): the 50k replay buffer forgets early crash transitions once the policy rarely crashes, so crash risk is underestimated and the policy turns aggressive. Pilot 2 tests a buffer holding the whole run.
 Throughput fell to 30-46 steps/s per process under machine load (14 processes); ~27-33 min per 60k run.
+
+## Pilot 1b: gamma 0.99 (same settings)
+
+| gamma | seed | return per block | collision per block | best step |
+|---|---|---|---|---|
+| 0.99 | 100 | 18.2 20.4 21.3 21.4 20.2 19.7 | .25 .11 .03 .10 .24 .28 | 55k |
+| 0.99 | 101 | 18.6 21.0 21.4 21.8 21.5 20.9 | .22 .12 .06 .08 .06 .14 | 35k |
+
+Fewer early collisions than 0.95, slightly lower return (more cautious). Q still rising at 60k (mean ~55; bound ~85).
+
+## Pilot 2: replay holding the whole run (buffer 200k), lower lr
+Runs are bit-identical to pilot 1 until the 50k buffer would start overwriting (determinism check passed), so only block 50-60k differs.
+
+| config | seed | return per block | collision per block | best step |
+|---|---|---|---|---|
+| g0.95 b200k | 100 | ... 21.4 20.1 | ... .22 .35 (b50k: .43) | 40k |
+| g0.95 b200k | 101 | ... 21.9 21.2 | ... .06 .20 (b50k: .37) | 57.5k |
+| g0.99 b200k | 100 | ... 20.2 21.5 | ... .24 .09 (b50k: .28) | 57.5k |
+| g0.99 b200k | 101 | ... 21.5 22.0 | ... .06 .05 (b50k: .14) | 35k |
+| g0.95 b200k lr 2.5e-4 | 100 | 17.5 20.0 21.4 22.0 22.2 20.8 | .29 .18 .12 .07 .08 .22 | 45k |
+| g0.95 b200k lr 2.5e-4 | 101 | 15.2 20.5 18.6 20.9 22.4 21.6 | .49 .17 .39 .18 .03 .14 | 45k |
+
+The larger buffer lowers late collision rates in all four pairs (forgetting explains part of the late degradation; gamma 0.95 still degrades). Halving lr slows learning without removing the oscillation.
+
+## Choice for the final runs
+- gamma 0.99, buffer 200k (holds every transition), lr 5e-4, batch 64, target update 500, eps 1 -> 0.05 over the first 30% of steps, train every step.
+- Budget: 60,000 environment interactions per run (the horizon the pilots cover; returns plateau from ~20k, and validation-based checkpoint selection guards against late oscillation).
+- Validation: 50 episodes every 2,500 steps (pilots used 30) to make checkpoint selection less noisy.
+- Same settings for main and the penalty variants (pen0, pen3, pen10); training seeds 0, 1, 2 (disjoint from pilot seeds 100, 101).

@@ -1,0 +1,25 @@
+train experiment=main seed=101 collision_reward=-1 overrides={'total_steps': 60000, 'gamma': 0.95, 'buffer_size': 200000}
+dqn seed=101 cr=-1 step=2500/60000 eps=0.87 val return=10.323 coll=0.93 dist=327m best@2500 29 steps/s elapsed=85s
+dqn seed=101 cr=-1 step=5000/60000 eps=0.74 val return=17.581 coll=0.47 dist=524m best@5000 29 steps/s elapsed=171s
+dqn seed=101 cr=-1 step=7500/60000 eps=0.60 val return=21.563 coll=0.03 dist=600m best@7500 29 steps/s elapsed=260s
+dqn seed=101 cr=-1 step=10000/60000 eps=0.47 val return=21.573 coll=0.00 dist=618m best@10000 29 steps/s elapsed=351s
+dqn seed=101 cr=-1 step=12500/60000 eps=0.34 val return=21.821 coll=0.03 dist=606m best@12500 26 steps/s elapsed=475s
+dqn seed=101 cr=-1 step=15000/60000 eps=0.21 val return=22.178 coll=0.07 dist=632m best@15000 29 steps/s elapsed=525s
+dqn seed=101 cr=-1 step=17500/60000 eps=0.08 val return=22.377 coll=0.00 dist=631m best@17500 31 steps/s elapsed=571s
+dqn seed=101 cr=-1 step=20000/60000 eps=0.05 val return=22.646 coll=0.00 dist=646m best@20000 32 steps/s elapsed=618s
+dqn seed=101 cr=-1 step=22500/60000 eps=0.05 val return=22.562 coll=0.00 dist=653m best@20000 34 steps/s elapsed=664s
+dqn seed=101 cr=-1 step=25000/60000 eps=0.05 val return=22.710 coll=0.03 dist=665m best@25000 35 steps/s elapsed=711s
+dqn seed=101 cr=-1 step=27500/60000 eps=0.05 val return=21.289 coll=0.07 dist=626m best@25000 36 steps/s elapsed=757s
+dqn seed=101 cr=-1 step=30000/60000 eps=0.05 val return=21.821 coll=0.13 dist=650m best@25000 37 steps/s elapsed=803s
+dqn seed=101 cr=-1 step=32500/60000 eps=0.05 val return=21.572 coll=0.17 dist=637m best@25000 38 steps/s elapsed=849s
+dqn seed=101 cr=-1 step=35000/60000 eps=0.05 val return=22.579 coll=0.00 dist=649m best@25000 39 steps/s elapsed=903s
+dqn seed=101 cr=-1 step=37500/60000 eps=0.05 val return=21.898 coll=0.07 dist=624m best@25000 40 steps/s elapsed=949s
+dqn seed=101 cr=-1 step=40000/60000 eps=0.05 val return=22.056 coll=0.03 dist=639m best@25000 40 steps/s elapsed=995s
+dqn seed=101 cr=-1 step=42500/60000 eps=0.05 val return=21.854 coll=0.07 dist=629m best@25000 41 steps/s elapsed=1040s
+dqn seed=101 cr=-1 step=45000/60000 eps=0.05 val return=22.496 coll=0.03 dist=656m best@25000 41 steps/s elapsed=1086s
+dqn seed=101 cr=-1 step=47500/60000 eps=0.05 val return=21.475 coll=0.10 dist=627m best@25000 42 steps/s elapsed=1132s
+dqn seed=101 cr=-1 step=50000/60000 eps=0.05 val return=21.789 coll=0.03 dist=612m best@25000 42 steps/s elapsed=1177s
+dqn seed=101 cr=-1 step=52500/60000 eps=0.05 val return=22.750 coll=0.00 dist=662m best@52500 43 steps/s elapsed=1223s
+dqn seed=101 cr=-1 step=55000/60000 eps=0.05 val return=16.745 coll=0.77 dist=510m best@52500 43 steps/s elapsed=1265s
+dqn seed=101 cr=-1 step=57500/60000 eps=0.05 val return=22.813 coll=0.03 dist=655m best@57500 44 steps/s elapsed=1311s
+dqn seed=101 cr=-1 step=60000/60000 eps=0.05 val return=22.354 coll=0.00 dist=649m best@57500 44 steps/s elapsed=1357s
