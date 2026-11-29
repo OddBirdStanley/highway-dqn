@@ -28,7 +28,7 @@ Throughput fell to 30-46 steps/s per process under machine load (14 processes); 
 | 0.99 | 100 | 18.2 20.4 21.3 21.4 20.2 19.7 | .25 .11 .03 .10 .24 .28 | 55k |
 | 0.99 | 101 | 18.6 21.0 21.4 21.8 21.5 20.9 | .22 .12 .06 .08 .06 .14 | 35k |
 
-Fewer early collisions than 0.95, slightly lower return (more cautious). Q still rising at 60k (mean ~55; bound ~85).
+Fewer early collisions than 0.95, slightly lower return (more cautious). Q still rising at 60k (mean ~55; with step rewards in [0, 1] the bound is 1/(1-gamma) = 100, about 85 at a typical step reward of 0.85).
 
 ## Pilot 2: replay holding the whole run (buffer 200k), lower lr
 Runs are bit-identical to pilot 1 until the 50k buffer would start overwriting (determinism check passed), so only block 50-60k differs.

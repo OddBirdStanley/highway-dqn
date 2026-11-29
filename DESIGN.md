@@ -28,7 +28,7 @@ Any object with `act(obs: np.ndarray[25]) -> int` and `reset(seed: int | None) -
 
 ## Output layout
 - `runs/<experiment>/seed<k>/`: `config.json`, `train_episodes.csv`, `losses.csv`, `validation.csv`, `best.pt`, `last.pt`, `complete.json`.
-- `results/`: evaluation CSVs, summary tables, `figures/`, `videos/`, `logs/` (compressed step logs).
+- `results/`: `<split>/` (evaluation CSVs, summary tables, `logs/` compressed step logs), `figures/`, `videos/`.
 
 ## Episode metrics schema (`evaluate.run_episodes` -> DataFrame, one row per episode)
 `scenario_seed, episode, density, collision (0/1), completion (0/1: time limit reached without crash), steps, duration_s (steps / policy_frequency), distance_m (ego x end - start), avg_speed_mps (distance_m / duration_s), mean_speed_mps (mean ego speed over decisions), lane_changes (ego lane-index changes between decisions), lane_changes_per_min, lane_change_requests (actions 0/2), return (sum of env rewards under the env's collision_reward), a0..a4 (action counts), crash_type (rear_end | struck_from_behind | lane_change | side | unknown | "" when no crash)`.
