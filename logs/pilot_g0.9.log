@@ -1,0 +1,4 @@
+[experiment] queue main seed100 -> runs/pilot/g0.9/seed100/train.log
+[experiment] queue main seed101 -> runs/pilot/g0.9/seed101/train.log
+[experiment] done runs/pilot/g0.9/seed100 (1295.0 s) -> runs/pilot/g0.9/seed100/best.pt
+[experiment] done runs/pilot/g0.9/seed101 (1689.3 s) -> runs/pilot/g0.9/seed101/best.pt
