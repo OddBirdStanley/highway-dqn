@@ -124,8 +124,9 @@ def _learning_curves(runs, out_dir, window=50):
                 drawn = True
             m = _mean_curve(curves)
             if m is not None:
-                ax.plot(*m, color=color, lw=2.2, label=f"collision reward {_exp_label(exp)}")
-        ax.set_title(title, loc="left")
+                label = f"collision reward {_exp_label(exp)}" if exp in EXP_LABEL else exp
+                ax.plot(*m, color=color, lw=2.2, label=label)
+        ax.set_title(title if only in runs else title.replace(f" ({only} reward only)", ""), loc="left")
         ax.set_xlabel("Environment steps")
         ax.set_ylabel(ylab)
         ax.xaxis.set_major_formatter(matplotlib.ticker.EngFormatter())
