@@ -94,3 +94,75 @@ earlier lane choices, earlier speed reduction, reaction frequency and training
 distribution still need separate experiments. No training or control settings were
 changed in this step. All 63 tests passed, including checks that tracing preserves
 the rollout and attributes the partner before post-crash drift.
+
+## Step 2: mixed-density training (2026-11-29)
+
+Protocol fixed before training: fresh moderate-only control versus uniform-per-episode
+light/moderate/dense training, seeds 0/1/2, 60,000 steps per run, collision reward -1,
+all remaining learning hyperparameters inherited from the final main configurations.
+Both arms use 50 validation episodes per density every 2500 steps, selecting the
+earliest checkpoint with the highest equal-weight macro return. Retraining the
+control avoids confounding training density with this new checkpoint-selection rule.
+Evaluate on 100 shared development scenarios per density per checkpoint (1800 episodes
+across both arms). The original test evaluation is not part of this experiment.
+
+Command: `.venv\Scripts\python.exe -m tools.mixed_density --jobs 6 --episodes 100`.
+Run directories: `runs/density/{moderate,mixed}/seed{0,1,2}/`.
+Results: `results/density/`; the protocol file records settings and runtime versions.
+Python 3.13.1, highway-env 1.12.1, gymnasium 1.2.2, torch 2.12.0,
+numpy 2.4.6 and pandas 3.0.3, on CPU for both arms.
+The 128-step pipeline smoke test passed; all 63 existing tests and seven new tests
+passed before launching the full runs.
+
+Additional reproducibility check during training: the fresh moderate-only seed 0
+parameters at 20k steps were not bit-identical to the saved original run. Its loss
+log first differs at step 1099 (0.0299077296 versus 0.0299077249), before the first
+validation at 2500 steps; the first differing training episode is episode 177.
+The cause of this cross-runtime numerical difference was not isolated. A further
+real-simulator test confirmed that moderate-only versus all-density validation
+produces identical training episodes, losses and final parameters within the
+current runtime. That brings the verified test count to 71. The primary density
+comparison uses the two freshly trained arms under this same runtime and validation
+rule, rather than assuming that the historical main agent is an identical control.
+
+**Completed results.** All six runs completed 60,000 interactions and 59,001
+gradient updates each. Wall time per run was 44.7-46.3 minutes with six CPU workers.
+Each run has 24 validation checkpoints and 72 per-density validation rows. Selected
+steps: moderate-only seeds 0/1/2 = 57.5k/47.5k/47.5k; mixed = 22.5k/45k/45k.
+All 71 tests passed together in 46.75 s. Every evaluation group contains exactly
+100 matched development seeds, giving 1800 episodes across the six policies.
+
+Collision rates below are mean +/- SD across three training seeds (percentage points):
+
+| Density | Moderate-only control | Mixed training | Mixed minus control |
+|---|---:|---:|---:|
+| Light | 1.3 +/- 2.3% | 9.7 +/- 2.1% | +8.3 pp |
+| Moderate | 8.0 +/- 6.1% | 1.3 +/- 0.6% | -6.7 pp |
+| Dense | 54.0 +/- 10.8% | 41.7 +/- 3.1% | -12.3 pp |
+
+Dense collisions decreased in every matched training-seed pair (45->41%,
+66->45%, 51->39%). Dense completion rose from 46.0% to 58.3%, distance from
+425.1 to 467.8 m, and return from 14.53 to 16.30. Mean speed decreased from
+21.00 to 20.28 m/s. Rear-ends remain the main dense failure mode: 104 of 125
+mixed collisions, versus 137 of 162 control collisions.
+
+There is a consistent light-traffic regression: collisions increased in each pair
+(0->8%, 0->9%, 4->12%). Mixed agents drove faster in light traffic (25.26 versus
+22.44 m/s), travelled farther (735.8 versus 671.0 m), and earned higher return
+(25.09 versus 23.26). Of their 29 light crashes, 17 were rear-ends and 12 occurred
+during lane changes; controls had four rear-ends. Moderate traffic was safer but
+slightly slower: distance 603.1 versus 609.2 m, return effectively unchanged at
+21.57. Moderate lane changes increased from 5.4 to 17.0 per minute.
+
+Across equally weighted densities, return increased from 19.78 to 20.99. This is
+a safety/progress tradeoff, not a uniform safety improvement. The sample contains
+three training seeds and development scenarios; it is not a new held-out test result.
+The mean/SD paired differences are saved in `paired_differences.csv`, and raw
+per-seed differences in `paired_by_seed.csv`.
+
+Actual mixed step exposure (light/moderate/dense): seed 0 = 23668/21481/14851,
+seed 1 = 23175/23145/13680, seed 2 = 22932/22650/14418. Dense traffic supplied
+22.8-24.8% of steps despite uniform episode sampling, because dense episodes were
+shorter. See `results/density/development/comparison.png` or `.pdf` for the visually
+checked comparison; full CSVs, logs, checkpoint hashes and source provenance are
+in the same results directory and its parent protocol file.

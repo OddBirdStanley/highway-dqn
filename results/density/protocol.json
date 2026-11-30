@@ -1,0 +1,202 @@
+{
+  "training_jobs": [
+    {
+      "experiment": "moderate",
+      "seed": 0,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\moderate\\seed0"
+    },
+    {
+      "experiment": "moderate",
+      "seed": 1,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\moderate\\seed1"
+    },
+    {
+      "experiment": "moderate",
+      "seed": 2,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\moderate\\seed2"
+    },
+    {
+      "experiment": "mixed",
+      "seed": 0,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\mixed\\seed0"
+    },
+    {
+      "experiment": "mixed",
+      "seed": 1,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\mixed\\seed1"
+    },
+    {
+      "experiment": "mixed",
+      "seed": 2,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all"
+      },
+      "run_dir": "runs\\density\\mixed\\seed2"
+    }
+  ],
+  "sampling": "uniform per episode; steps need not be equally split",
+  "validation": "equal macro mean return over all densities, earliest checkpoint on ties",
+  "validation_episodes_per_density": 50,
+  "evaluation_split": "development",
+  "versions": {
+    "highway-env": "1.12.1",
+    "gymnasium": "1.2.2",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "python": "3.13.1"
+  },
+  "source_sha256": {
+    "C:\\Users\\roypa\\highway-dqn\\tools\\mixed_density.py": "c027864b36ce9eedb704a25c7bec8b041ea4725fe2e13174b3afa98f51cd632e",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\dqn.py": "d29d071c16406a01abc6074bbb964fabe4ba3f783e025c3726c65eebb83d4452",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\envs.py": "03bbe105650e223dad22728be7f1de102c7878b6b4363c50791bb5783fb60ac3",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\evaluate.py": "76b600de0fadf07bd66ddc18cf3897d51a5298e09b73b475f80f1ad1972f7abc"
+  }
+}

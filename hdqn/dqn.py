@@ -48,6 +48,8 @@ class DQNConfig:
     val_every: int = 2_500             # env steps between validations
     val_episodes: int = 30
     device: str = "cpu"
+    train_density: str = envs.TRAIN_DENSITY  # named density, or "mixed" (uniform per episode)
+    validation_density: str = envs.TRAIN_DENSITY  # named density, or "all" (equal macro mean)
 
     def __post_init__(self):
         object.__setattr__(self, "hidden", tuple(int(h) for h in self.hidden))
@@ -58,6 +60,10 @@ class DQNConfig:
             raise ValueError("frequencies, counts and buffer_size must be >= 1")
         if not 0.0 <= self.gamma < 1.0 or not 0.0 < self.exploration_fraction <= 1.0:
             raise ValueError("need 0 <= gamma < 1 and 0 < exploration_fraction <= 1")
+        if self.train_density not in (*envs.DENSITIES, "mixed"):
+            raise ValueError("train_density must be light, moderate, dense, or mixed")
+        if self.validation_density not in (*envs.DENSITIES, "all"):
+            raise ValueError("validation_density must be light, moderate, dense, or all")
 
 
 class QNetwork(nn.Module):
@@ -166,9 +172,25 @@ def library_versions():
 
 def _run_identity(cfg, seed, collision_reward):
     ident = {"dqn": asdict(cfg), "seed": int(seed), "collision_reward": float(collision_reward),
-             "train_density": envs.TRAIN_DENSITY,
-             "env": envs.env_config(envs.TRAIN_DENSITY, collision_reward)}
+             "train_density": cfg.train_density,
+             "env": envs.env_config(_reference_density(cfg), collision_reward)}
+    if cfg.train_density == "mixed":
+        ident["train_env_configs"] = {d: envs.env_config(d, collision_reward) for d in envs.DENSITIES}
+        ident["density_sampling"] = "uniform per episode, independent RNG stream"
     return json.loads(json.dumps(ident))  # tuples -> lists, as read back from disk
+
+
+def _reference_density(cfg):
+    return envs.TRAIN_DENSITY if cfg.train_density == "mixed" else cfg.train_density
+
+
+def normalize_run_identity(identity):
+    """Old moderate-only runs predate the two density options; preserve safe cache reuse."""
+    identity = copy.deepcopy(identity)
+    if isinstance(identity.get("dqn"), dict):
+        identity["dqn"].setdefault("train_density", envs.TRAIN_DENSITY)
+        identity["dqn"].setdefault("validation_density", envs.TRAIN_DENSITY)
+    return identity
 
 
 def _atomic_write(path, write):
@@ -191,8 +213,10 @@ def _save_checkpoint(path, net, cfg, seed, collision_reward, step, validation):
             "config": asdict(cfg), "seed": int(seed), "collision_reward": float(collision_reward),
             "step": int(step), "validation": {k: float(v) for k, v in validation.items()},
             "obs_size": envs.OBS_SIZE, "n_actions": envs.N_ACTIONS,
-            "env_config": envs.env_config(envs.TRAIN_DENSITY, collision_reward),
+            "env_config": envs.env_config(_reference_density(cfg), collision_reward),
             "versions": library_versions()}
+    if cfg.train_density == "mixed":
+        ckpt["train_env_configs"] = {d: envs.env_config(d, collision_reward) for d in envs.DENSITIES}
     _atomic_write(path, lambda p: torch.save(ckpt, p))
 
 
@@ -204,7 +228,8 @@ def _prepare_out_dir(out_dir, identity):
                 previous = json.loads((out_dir / "config.json").read_text())
             except (OSError, ValueError):
                 previous = None
-            if previous is not None and {k: previous.get(k) for k in identity} == identity:
+            if previous is not None and {k: normalize_run_identity(previous).get(k)
+                                         for k in identity} == identity:
                 print(f"reusing completed run {out_dir}", flush=True)
                 return out_dir / "best.pt"
             raise FileExistsError(f"{out_dir} holds a completed run with a different config")
@@ -233,6 +258,7 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
     # Separate streams: validation and updates never shift exploration or reset seeds.
     explore_rng = np.random.default_rng(np.random.SeedSequence([seed, 1]))
     reset_rng = np.random.default_rng(np.random.SeedSequence([seed, 2]))
+    density_rng = np.random.default_rng(np.random.SeedSequence([seed, 4]))
     device = torch.device(cfg.device)
     replay = ReplayBuffer(cfg.buffer_size, envs.OBS_SIZE, np.random.SeedSequence([seed, 3]), device)
 
@@ -242,15 +268,31 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
     greedy = DQNPolicy(online, device)
     val_seeds = envs.seeds("validation", cfg.val_episodes)
 
-    episodes, losses, validations = [], [], []
+    episodes, losses, validations, density_validations = [], [], [], []
+    train_steps_by_density = {d: 0 for d in envs.DENSITIES}
+    validation_densities = (tuple(envs.DENSITIES) if cfg.validation_density == "all"
+                            else (cfg.validation_density,))
+    episode_columns = ["step", "episode", "return", "length", "collision", "epsilon"]
+    if cfg.train_density == "mixed":
+        episode_columns.append("density")
     loss_sum = q_sum = torch.zeros((), device=device)
     window = updates = 0
     best_step, best_return = None, -math.inf
     val_time = 0.0
-    env = envs.make_env(envs.TRAIN_DENSITY, collision_reward)
+    env = envs.make_env(_reference_density(cfg), collision_reward)
+
+    def reset_episode():
+        density = cfg.train_density
+        if density == "mixed":
+            density = tuple(envs.DENSITIES)[int(density_rng.integers(len(envs.DENSITIES)))]
+            # Change traffic spacing only, immediately before reset rebuilds the road.
+            env.unwrapped.config["vehicles_density"] = envs.DENSITIES[density]
+        obs, _ = env.reset(seed=int(reset_rng.integers(0, envs.TRAIN_SEED_HIGH)))
+        return obs, density
+
     started = time.perf_counter()
     try:
-        obs, _ = env.reset(seed=int(reset_rng.integers(0, envs.TRAIN_SEED_HIGH)))
+        obs, episode_density = reset_episode()
         ep_return, ep_len = 0.0, 0
         for step in range(1, cfg.total_steps + 1):
             epsilon = epsilon_at(step - 1, cfg)
@@ -259,6 +301,7 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
             else:
                 action = greedy.act(obs)
             next_obs, reward, terminated, truncated, _ = env.step(action)
+            train_steps_by_density[episode_density] += 1
             # Final observation stored before any reset; only a crash masks bootstrapping.
             replay.add(obs, action, reward, next_obs, terminated)
             obs = next_obs
@@ -286,17 +329,25 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                                  "length": ep_len,
                                  "collision": int(env.unwrapped.vehicle.crashed),
                                  "epsilon": epsilon})
-                obs, _ = env.reset(seed=int(reset_rng.integers(0, envs.TRAIN_SEED_HIGH)))
+                if cfg.train_density == "mixed":
+                    episodes[-1]["density"] = episode_density
+                obs, episode_density = reset_episode()
                 ep_return, ep_len = 0.0, 0
 
             if step % cfg.val_every == 0 or step == cfg.total_steps:
                 t0 = time.perf_counter()
                 online.eval()
-                df = validate_fn(greedy, val_seeds, density=envs.TRAIN_DENSITY,
-                                 collision_reward=collision_reward)
+                per_density = []
+                for density in validation_densities:
+                    df = validate_fn(greedy, val_seeds, density=density,
+                                     collision_reward=collision_reward)
+                    means = {c: float(df[c].mean()) for c in VALIDATION_COLUMNS}
+                    per_density.append(means)
+                    density_validations.append({"step": step, "density": density, **means})
                 online.train()
                 val_time += time.perf_counter() - t0
-                metrics = {c: float(df[c].mean()) for c in VALIDATION_COLUMNS}
+                metrics = {c: float(np.mean([row[c] for row in per_density]))
+                           for c in VALIDATION_COLUMNS}
                 elapsed = time.perf_counter() - started
                 validations.append({"step": step, **metrics, "elapsed_s": elapsed})
                 # Highest mean validation return under the run's own reward; earliest on ties.
@@ -306,11 +357,13 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                                      step, metrics)
                 _save_checkpoint(out_dir / "last.pt", online, cfg, seed, collision_reward,
                                  step, metrics)
-                _write_csv(out_dir / "train_episodes.csv", episodes,
-                           ["step", "episode", "return", "length", "collision", "epsilon"])
+                _write_csv(out_dir / "train_episodes.csv", episodes, episode_columns)
                 _write_csv(out_dir / "losses.csv", losses, ["step", "loss", "q_mean", "epsilon"])
                 _write_csv(out_dir / "validation.csv", validations,
                            ["step", *VALIDATION_COLUMNS, "elapsed_s"])
+                if cfg.validation_density == "all":
+                    _write_csv(out_dir / "validation_by_density.csv", density_validations,
+                               ["step", "density", *VALIDATION_COLUMNS])
                 print(f"dqn seed={seed} cr={collision_reward:g} step={step}/{cfg.total_steps} "
                       f"eps={epsilon:.2f} val return={metrics['return']:.3f} "
                       f"coll={metrics['collision']:.2f} dist={metrics['distance_m']:.0f}m "
@@ -324,6 +377,7 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
         "steps": cfg.total_steps, "updates": updates, "episodes": len(episodes),
         "elapsed_s": elapsed, "val_elapsed_s": val_time,
         "steps_per_s": cfg.total_steps / elapsed,
+        "train_steps_by_density": train_steps_by_density,
         "best_step": best_step, "best_return": best_return, "versions": library_versions()})
     return out_dir / "best.pt"
 

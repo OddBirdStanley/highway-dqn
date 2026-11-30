@@ -90,6 +90,59 @@ seconds is a diagnostic filter, not a proven safety boundary. Q-values are learn
 not collision probabilities. A `SLOWER` decision at the minimum target speed identifies a
 control limit but does not establish that braking earlier or changing lanes was impossible.
 
+## Mixed-density training (follow-up experiment)
+
+```sh
+python -m tools.mixed_density --jobs 6 --episodes 100
+```
+
+This runs two matched arms, `runs/density/moderate/seed{0,1,2}` and
+`runs/density/mixed/seed{0,1,2}`. It reads the reference hyperparameters from
+`runs/main/seed*/config.json`: 60,000 steps, gamma 0.99, replay capacity 200,000,
+and collision reward -1. The original `runs/main/` checkpoints are reference inputs.
+In the mixed arm, each episode independently samples light/moderate/dense traffic
+with probability 1/3, using a separate random stream. Episodes differ in length,
+so this does not imply equal numbers of environment steps at each density.
+
+Both arms validate on 50 scenarios **per density** every 2,500 steps and select
+the checkpoint with the highest equal-weight mean return over the three densities,
+keeping the earliest checkpoint on ties. The moderate-only control is retrained
+under this same selection rule to isolate the training-density change. This costs
+three times as many validation episodes per checkpoint as the original experiment.
+Network architecture, exploration, rewards, observation and action settings match
+the reference runs. Both arms use the same runtime and training seeds.
+
+The training loop also accepts `--set train_density=mixed validation_density=all`
+through `hdqn.experiment` for custom runs. Default settings remain moderate-only.
+Mixed training adds `density` to the episode log, and `complete.json` records the
+number of training steps at each density. Validation at all densities produces
+`validation_by_density.csv`; `validation.csv` contains the macro means used for
+checkpoint selection. Old completed moderate-only configurations can still be reused.
+
+The full command evaluates each of the six checkpoints on 100 shared development
+scenarios per density, saving results in `results/density/development/`:
+
+- `episodes.csv`, per-policy/density `parts/` and step `logs/`.
+- `per_run.csv`, `summary.csv` (mean, SD and t-interval across training seeds), and
+  `crash_types.csv`.
+- `paired_by_seed.csv` and `paired_differences.csv`: mixed minus moderate-only for
+  each matched training seed, and the mean/SD of these differences. Negative collision
+  differences favour mixed training. The independent training sample size is three.
+- `comparison.png` and `.pdf`: collisions, distance and return; dots are training-seed
+  means, error bars are their SD.
+- `manifest.json` with evaluation provenance; `results/density/protocol.json` records
+  the training plan, runtime and source hashes.
+
+Use `--phase train`, `--phase evaluate`, or `--phase report` to rerun only that stage.
+Unchanged completed training/evaluation jobs are reused. `--smoke --jobs 2 --seeds 0
+--episodes 2` exercises the pipeline with a tiny budget in git-ignored `runs/scratch/`.
+
+Completed development results: mixed training lowered dense collisions from 54.0%
+to 41.7% and moderate collisions from 8.0% to 1.3%, while increasing light collisions
+from 1.3% to 9.7% (three training seeds). It improved dense progress and light speed,
+so this is a tradeoff rather than an across-the-board safety gain. Details and
+limitations are in Step 2 of `EXPERIMENT_LOG.md` and the saved comparison figure.
+
 ## Appendix
 
 `appendix/vehicle_selection/` keeps the notebook's original study, *which vehicles should a highway DQN observe?*, at the owner's request. It is **outside the proposal's scope** and uses its own environment settings: 10 Hz simulation, 5 Hz policy, 30 vehicles and a 120 m sensor. Run it with `python3 -m appendix.vehicle_selection.run --mode pilot --jobs 6`, then `--mode full --allow-full`. Results go to `appendix/vehicle_selection/results/vehicle_selection_v1/<mode>/`. `PORTING.md` lists the changes made in the port, and Appendix A of the notebook summarises the study.

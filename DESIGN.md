@@ -49,3 +49,25 @@ Step logs (optional, csv.gz): one row per decision: `scenario_seed, t, action, r
 - Tables: DQN rows mean ± SD across training seeds with the per-seed range; baselines mean with 95% bootstrap interval over episodes. Rule-tuning ties break on lower collision rate.
 - Target speeds are the library default 20/25/30 m/s; the 20 m/s floor means a lane-keeping policy cannot follow slower leaders (reported, not changed).
 - Videos, render only: `record_episode` patches `LaneGraphics` dashes to 6 m every 18 m during the rollout (the library's 4.33 m period aliases at 0.2 s per frame, so cars looked as if they drove backwards), writes at `simulation_frequency` fps (real time, 1 s end hold) and adds a caption strip below the frame. Dynamics and metrics are unchanged; diagnosis in `diagnostics/video_strobe/`.
+
+## Follow-up: mixed-density training
+
+The original fixed decisions above describe the proposal experiments. The requested
+follow-up adds `DQNConfig.train_density` (light/moderate/dense/mixed) and
+`validation_density` (light/moderate/dense/all), both defaulting to moderate.
+Mixed training chooses a density uniformly at each episode reset with its own
+`SeedSequence([training_seed, 4])` stream, without consuming the exploration, reset
+or replay streams. Only `vehicles_density` changes and only before reset.
+
+`tools.mixed_density` runs a fresh moderate-only control and a mixed-density arm,
+each at the reference 60k-step budget and training seeds 0/1/2, with collision reward
+-1. Both validate equally over light/moderate/dense (50 episodes per density, every
+2500 steps). Selection is highest macro mean return, earliest on ties. The control
+is retrained because the original checkpoints were selected on moderate density only.
+Development evaluation uses identical scenarios and the common reward in both arms.
+Results and run directories are separate: `runs/density/` and `results/density/`.
+Episode sampling is equal in expectation; step exposure is measured, not assumed equal.
+Per-density validation and actual interaction counts are retained. All-density
+validation leaves training updates and random streams unchanged. New run identities
+include both density settings; old configs missing them mean moderate-only for safe
+reuse/comparison. Checkpoint environment metadata records all mixed training settings.

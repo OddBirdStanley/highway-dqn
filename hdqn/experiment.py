@@ -398,7 +398,9 @@ def check_run_configs(runs):
         if exp in EXPERIMENTS and cfg["collision_reward"] != EXPERIMENTS[exp]:
             raise UsageError(f"{run_dir}: trained with collision_reward {cfg['collision_reward']}, "
                              f"but {exp} means {EXPERIMENTS[exp]}")
-        setup = {"dqn": {k: v for k, v in cfg["dqn"].items() if k != "device"},
+        from .dqn import normalize_run_identity
+        normalized = normalize_run_identity(cfg)
+        setup = {"dqn": {k: v for k, v in normalized["dqn"].items() if k != "device"},
                  "env": {k: v for k, v in cfg["env"].items() if k != "collision_reward"}}
         groups.setdefault(None if exp in EXPERIMENTS else exp, []).append((run_dir, setup))
     for items in groups.values():
