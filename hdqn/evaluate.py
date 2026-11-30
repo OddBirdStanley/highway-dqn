@@ -80,7 +80,7 @@ def classify_crash(base):
     return "side"
 
 
-def _watch_crash(base):
+def _watch_crash(base, on_crash=None):
     """Classify the crash at the simulation frame where the ego first crashes.
 
     Wraps `step` on this episode's Road instance only (a new Road is built on every reset);
@@ -93,22 +93,27 @@ def _watch_crash(base):
         step(dt)
         if "type" not in found and base.vehicle.crashed:
             found["type"] = classify_crash(base)
+            if on_crash is not None:
+                on_crash(base)
 
     road.step = watched
     return found
 
 
-def run_episode(env, policy, scenario_seed, log_steps=False):
+def run_episode(env, policy, scenario_seed, log_steps=False, *, on_decision=None, on_crash=None):
     """Roll `policy` on one scenario until terminated or truncated.
 
     Returns (row, steps): row has ROW_COLUMNS; steps is a list of STEP_COLUMNS dicts (one per
     decision: action, reward and the ego state after the step) or None.
+
+    Optional diagnostic callbacks observe (obs, chosen_action, base) before env.step,
+    and (base) at the first collision frame. They must not mutate observations or state.
     """
     scenario_seed = int(scenario_seed)
     policy.reset(scenario_seed)
     obs, _ = env.reset(seed=scenario_seed)
     base = env.unwrapped
-    crash = _watch_crash(base)
+    crash = _watch_crash(base, on_crash)
     ego = base.vehicle
     freq = float(base.config["policy_frequency"])
     x0 = float(ego.position[0])
@@ -119,6 +124,8 @@ def run_episode(env, policy, scenario_seed, log_steps=False):
     terminated = truncated = False
     while not (terminated or truncated):
         action = int(policy.act(obs))
+        if on_decision is not None:
+            on_decision(obs, action, base)
         obs, reward, terminated, truncated, _ = env.step(action)
         counts[action] += 1
         steps += 1

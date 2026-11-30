@@ -11,6 +11,7 @@ A DQN agent (PyTorch) that learns lane-change and speed decisions in HighwayEnv'
 | `hdqn/policies.py` | random and rule-based policies, rule-threshold tuning |
 | `hdqn/dqn.py` | Q-network, replay buffer, target network, training loop, checkpoints |
 | `hdqn/evaluate.py` | rollouts, episode metrics, crash types, step logs |
+| `hdqn/diagnostics.py` | decision-time observations, Q-values, leader gaps and collision-partner visibility |
 | `hdqn/experiment.py` | command-line pipeline (tune-rule, pilot, train, evaluate, aggregate, figures, videos) |
 | `hdqn/plots.py`, `hdqn/video.py` | figures and episode videos |
 | `tests/` | pytest suite |
@@ -51,6 +52,43 @@ jupyter nbconvert --to notebook --execute --inplace proj.ipynb
 - `results/videos/`: success/failure clips listed in `index.csv`, extra failure-mode clips in `extra_index.csv`. They play in real time (5 fps, one frame per simulation step) with a caption strip below the road; lane dashes are drawn 18 m apart while recording so they do not strobe (diagnosis in `diagnostics/video_strobe/`).
 - `results/figures/`: learning curves, the main comparison, the penalty experiment, action shares and crash types (PNG + PDF).
 - `runs/scratch/` is git-ignored smoke-test output, not results.
+
+## Dense-traffic diagnostics
+
+Replay the existing main checkpoints on 100 **development** scenarios per training seed:
+
+```sh
+python -m hdqn.diagnostics --episodes 100
+```
+
+On Windows with the repository's local environment, use `.venv\Scripts\python.exe`.
+Defaults are dense traffic, `runs/main/seed{0,1,2}/best.pt`, and output directory
+`results/diagnostics/dense_main/`. Select another checkpoint group with `--experiment pen10`,
+another density with `--density moderate`, or fewer scenarios with `--episodes 10`.
+Use a different `--out` directory for each run; nonempty destinations are refused.
+This command performs evaluation only and writes separately from `results/test/`.
+
+Outputs:
+
+- `decisions.csv.gz`: observations and Q-values **before** each chosen action is applied;
+  speed, requested speed, current-lane leader gap/headway/TTC, whether that leader was
+  observed, and visibility of the eventual collision partner. Post-action speed, reward,
+  requested speed and crash status are explicitly labelled. Vehicle indices are local
+  to an episode. Raw observation columns are normalized; distances and speeds are SI units.
+- `episodes.csv`: normal episode metrics with training-seed identities.
+- `failure_summary.csv`: one row per episode, including its last decision and counts of
+  decisions with leader TTC below three seconds.
+- `example_rear_end.csv`: the complete first rear-end episode, when one exists.
+- `manifest.json`: checkpoint/source hashes, runtime versions, scenarios and definitions.
+
+The leader is measured from simulator truth in the current lane; it can differ from the
+collision partner during a lane change. Visibility is matched against the actual normalized
+observation slots. Simulator truth is diagnostic only and is never passed to the policy.
+The partner is attributed at the first collision frame, before post-crash motion.
+TTC assumes constant longitudinal velocities and is infinite when not closing. Three
+seconds is a diagnostic filter, not a proven safety boundary. Q-values are learned returns,
+not collision probabilities. A `SLOWER` decision at the minimum target speed identifies a
+control limit but does not establish that braking earlier or changing lanes was impossible.
 
 ## Appendix
 

@@ -54,3 +54,43 @@ The larger buffer lowers late collision rates in all four pairs (forgetting expl
 9 runs (nearest / risk / risk_no_closing x seeds 7, 17, 27), 150k steps each at 5 Hz policy, gamma 0.99, test split, 100 episodes per density. 80 min wall at 6 jobs.
 Collision rate (mean over seeds): light 0.28 / 0.61 / 0.47, moderate 0.96 / 0.95 / 0.93, dense 1.00 / 1.00 / 0.99 (nearest / risk / risk_no_closing).
 The collision partner was in the observation 1 s before impact in 669/670, 750/763, 692/715 eligible crashes. The base agent never learned to avoid collisions under that design, so the selection question is not answerable from these runs; observation coverage was not the bottleneck.
+
+## Step 1: dense-traffic failure diagnostics (2026-11-29)
+
+Replayed the existing main best checkpoints, training seeds 0/1/2, on 100 shared
+development scenarios each (1000100000 through 1000100099), at dense traffic.
+Command: `.venv\Scripts\python.exe -m hdqn.diagnostics --episodes 100`.
+Outputs: `results/diagnostics/dense_main/` (decision traces, per-episode failure
+summary, complete first rear-end example, checkpoint/source hashes and versions).
+This is a diagnostic development evaluation, separate from the published test results.
+Runtime Python 3.13.1 differs from the saved runs' Python 3.14.5; highway-env 1.12.1,
+gymnasium 1.2.2, torch 2.12.0, numpy 2.4.6 and pandas 3.0.3 match the saved runs.
+
+| Training seed | Episodes | Collisions | Rear-ends | Lane-change crashes | Side crashes |
+|---|---:|---:|---:|---:|---:|
+| 0 | 100 | 50 | 41 | 6 | 3 |
+| 1 | 100 | 74 | 69 | 3 | 2 |
+| 2 | 100 | 63 | 51 | 8 | 4 |
+| Total | 300 | 187 | 161 | 17 | 9 |
+
+At the last decision before collision, the eventual partner was observed in all
+187/187 crashes, including 161/161 rear-ends. In 146/161 rear-ends (90.7%), the
+requested speed was already at its 20 m/s floor before the final action. In
+114/161 (70.8%), the agent selected SLOWER while already at that floor. After the
+final action, 155/161 rear-end episodes had a 20 m/s target. These are overlapping
+descriptive flags, not mutually exclusive or causal failure labels.
+
+Example: main seed 0, scenario 1000100004. From decision t=13 s onward, the
+target was 20 m/s. The current-lane leader gap shrank from 21.60 m at t=13 s
+to 7.88 m at t=18 s and 2.35 m at t=20 s. The final TTC was 0.87 s; the agent
+selected IDLE and crashed during that interval. SLOWER's Q-value was only 0.0152
+below IDLE's, but both actions retain the same minimum target at that point.
+The full episode is `example_rear_end.csv`.
+
+Interpretation: missing collision-partner observations at the final decision do
+not explain these crashes. The restricted target-speed range is a strong candidate
+bottleneck for dense following. This does not prove crashes were unavoidable:
+earlier lane choices, earlier speed reduction, reaction frequency and training
+distribution still need separate experiments. No training or control settings were
+changed in this step. All 63 tests passed, including checks that tracing preserves
+the rollout and attributes the partner before post-crash drift.
