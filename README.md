@@ -143,6 +143,52 @@ from 1.3% to 9.7% (three training seeds). It improved dense progress and light s
 so this is a tradeoff rather than an across-the-board safety gain. Details and
 limitations are in Step 2 of `EXPERIMENT_LOG.md` and the saved comparison figure.
 
+## Double DQN (follow-up experiment)
+
+Enable Double DQN in custom training with `--set double_dqn=true` through
+`hdqn.experiment`. `DQNConfig.double_dqn` defaults to false, including when it is
+absent from older saved configurations. Old DQN checkpoints still load normally.
+The optional target uses `online(next_obs).argmax()` for action selection and
+`target(next_obs)` to evaluate that action. Bootstrap targets are detached; only
+termination masks them, while time-limit truncation continues to bootstrap.
+Replay, exploration, network architecture and target-copy scheduling are unchanged.
+
+Run the matched four-condition comparison:
+
+```sh
+python -m tools.double_dqn --jobs 6 --episodes 100
+```
+
+The six existing DQN controls in `runs/density/` supply reference configurations
+and checkpoints. Only six new models are trained, under
+`runs/double_dqn/{moderate,mixed}/seed{0,1,2}/`, with `double_dqn=true` and all other
+settings matched to their respective controls. The runner checks configurations,
+collision rewards, observation/action settings, training seeds and runtime versions
+before comparison. Both algorithms select checkpoints by equal mean validation
+return over light/moderate/dense traffic (50 episodes per density, every 2500 steps).
+
+All twelve selected checkpoints are evaluated with the current inference code on
+the same 100 development scenarios per density: 3600 episodes. Outputs go to
+`results/double_dqn/development/`: episodes, cached parts, step logs, per-run and
+across-seed summaries, crash types, a two-row comparison chart (PNG/PDF), and paired
+Double-DQN-minus-DQN differences within each training-density condition.
+`results/double_dqn/protocol.json` records the training plan, reference checkpoint
+hashes, runtime and source hashes. Comparison labels explicitly distinguish
+`dqn_moderate`, `dqn_mixed`, `ddqn_moderate` and `ddqn_mixed`.
+
+Use `--phase train`, `--phase evaluate`, or `--phase report` for individual stages.
+For a quick end-to-end check, `--smoke --jobs 4 --seeds 0 --episodes 2` trains four
+128-step models and writes to git-ignored `runs/scratch/ddqn_smoke*` directories.
+The standard `--seeds` option can select a subset of completed reference seeds.
+
+The completed three-seed development comparison found no consistent Double DQN
+advantage. Under mixed training, light collisions changed from 9.7% to 8.0%,
+moderate from 1.3% to 2.3%, and dense from 41.7% to 44.0%; macro return changed
+from 20.99 to 20.79. Moderate-only dense collisions fell on average (54.0% to
+48.7%), with substantial variation between paired seeds. Double DQN remains
+optional. See Step 3 of `EXPERIMENT_LOG.md` and
+`results/double_dqn/development/comparison.png` for results and limitations.
+
 ## Appendix
 
 `appendix/vehicle_selection/` keeps the notebook's original study, *which vehicles should a highway DQN observe?*, at the owner's request. It is **outside the proposal's scope** and uses its own environment settings: 10 Hz simulation, 5 Hz policy, 30 vehicles and a 120 m sensor. Run it with `python3 -m appendix.vehicle_selection.run --mode pilot --jobs 6`, then `--mode full --allow-full`. Results go to `appendix/vehicle_selection/results/vehicle_selection_v1/<mode>/`. `PORTING.md` lists the changes made in the port, and Appendix A of the notebook summarises the study.

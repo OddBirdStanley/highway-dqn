@@ -166,3 +166,83 @@ seed 1 = 23175/23145/13680, seed 2 = 22932/22650/14418. Dense traffic supplied
 shorter. See `results/density/development/comparison.png` or `.pdf` for the visually
 checked comparison; full CSVs, logs, checkpoint hashes and source provenance are
 in the same results directory and its parent protocol file.
+
+## Step 3: Double DQN (2026-11-29)
+
+Protocol fixed before training: reuse the six Step 2 DQN checkpoints as controls;
+train Double DQN under moderate-only and uniform-per-episode mixed traffic, seeds
+0/1/2, 60,000 interactions per run. All learning/environment settings and runtime
+versions match the respective controls except `double_dqn=true`. Checkpoint selection
+uses equal macro validation return over all three densities, 50 episodes per density
+every 2500 steps, earliest on ties. Reward, speed limits and observation slots stay
+as in Step 2. Runtime: Python 3.13.1, highway-env 1.12.1, gymnasium 1.2.2,
+torch 2.12.0, numpy 2.4.6, pandas 3.0.3, CPU.
+
+Command: `.venv\Scripts\python.exe -m tools.double_dqn --jobs 6 --episodes 100`.
+Run directories: `runs/double_dqn/{moderate,mixed}/seed{0,1,2}/`.
+Results: `results/double_dqn/`. Evaluate all twelve selected checkpoints on 100
+shared development scenarios per density (3600 episodes). Pair algorithm differences
+within training density and training seed. The target question is whether Double
+DQN retains the dense-traffic gains and improves light-traffic collisions; a benefit
+is not assumed, and this experiment does not itself diagnose overestimation.
+
+Implementation checks: the integrated suite passed all 83 tests in 52.23 s,
+including online/target action disagreement, detached next-state targets, gradients
+only through current-state predictions, terminal masking, boolean CLI settings,
+old configuration reuse, algorithm identity checks and checkpoint loading. A four-
+condition 128-step smoke run completed training, evaluation and report generation.
+Reference-seed filtering was corrected so a requested subset can be selected from
+a directory containing additional completed seeds. All six full-run configurations
+were checked against the corresponding controls and differ only in the algorithm
+flag; recorded source hashes matched the fixed training protocol.
+
+All six full runs completed in 47.1-48.3 minutes each: 360,000 interactions in
+total and 59,001 gradient updates per run. Each retained 24 macro validation rows and 72
+per-density rows. Selected steps (seeds 0/1/2): moderate-only =
+45,000/12,500/47,500; mixed = 47,500/60,000/57,500. Each selected checkpoint was
+verified against the earliest maximum validation return and the saved completion
+metadata. Losses and mean Q values remained finite.
+
+The twelve checkpoints completed all 3600 development episodes: 100 identical
+scenario seeds per density per model, with no duplicate or missing rows. Every
+metric in the 1800 re-evaluated DQN control episodes reproduced Step 2 exactly.
+Control checkpoint hashes and all recorded source hashes were unchanged. Paired
+differences were checked against the per-run results. The comparison PNG was
+visually checked; the PDF and CSVs are saved alongside it.
+
+Collision rates are mean +/- SD across three training seeds:
+
+| Training | Algorithm | Light | Moderate | Dense |
+|---|---|---:|---:|---:|
+| Moderate-only | DQN | 1.3 +/- 2.3% | 8.0 +/- 6.1% | 54.0 +/- 10.8% |
+| Moderate-only | Double DQN | 3.7 +/- 6.4% | 6.0 +/- 6.6% | 48.7 +/- 4.0% |
+| Mixed | DQN | 9.7 +/- 2.1% | 1.3 +/- 0.6% | 41.7 +/- 3.1% |
+| Mixed | Double DQN | 8.0 +/- 4.4% | 2.3 +/- 1.5% | 44.0 +/- 5.3% |
+
+For mixed training, Double DQN changed dense collisions by +2.3 percentage points,
+distance by -11.6 m (467.8->456.2 m), and return by -0.60 (16.30->15.70). Dense
+collisions by seed changed 41->48%, 45->46%, and 39->38%. Light collisions fell
+by 1.7 points on average, but not consistently (8->13%, 9->5%, 12->6%). Light
+return was nearly unchanged (25.09->25.13); moderate return was also nearly
+unchanged (21.57->21.55), with collisions increasing by 1.0 point. Macro return
+over equally weighted densities decreased from 20.99 to 20.79. Thus this run did
+not resolve the light/dense safety tradeoff from Step 2.
+
+For moderate-only training, dense collisions fell by 5.3 points on average, but
+the paired results varied substantially (45->53%, 66->45%, 51->48%). Dense
+distance increased from 425.1 to 438.1 m and return from 14.53 to 15.18. Light
+collisions increased by 2.3 points; moderate collisions fell by 2.0 points. Macro
+return was essentially unchanged (19.78->19.82). This is not consistent evidence
+of an algorithm-wide improvement with three training seeds.
+
+Rear-ends remain the dominant dense failure mode: 109 of 132 mixed Double DQN
+collisions and 111 of 146 moderate-only Double DQN collisions. Actual mixed step
+exposure (light/moderate/dense): seed 0 = 23688/21094/15218; seed 1 =
+23060/23698/13242; seed 2 = 22958/22919/14123. Dense traffic supplied 22.1-25.4%
+of interactions despite uniform episode sampling.
+
+Keep Double DQN available as an opt-in treatment; these development results do
+not justify replacing the mixed DQN default. They neither prove nor rule out
+Q-value overestimation, and they do not constitute a fresh held-out test result.
+The next proposed experiment is the lower-speed control range, motivated by
+the continuing rear-end failures; it has not been changed in this step.

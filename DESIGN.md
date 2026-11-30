@@ -71,3 +71,22 @@ Per-density validation and actual interaction counts are retained. All-density
 validation leaves training updates and random streams unchanged. New run identities
 include both density settings; old configs missing them mean moderate-only for safe
 reuse/comparison. Checkpoint environment metadata records all mixed training settings.
+
+## Follow-up: Double DQN
+
+`DQNConfig.double_dqn` is an opt-in boolean, default false. When enabled, the target
+is `r + gamma * (1-terminated) * Q_target(s', argmax_a Q_online(s', a))`. Selection
+and evaluation both run without gradients. The online prediction for the chosen
+current action is the only quantity differentiated. Vanilla behavior and the
+termination/truncation convention remain available under the default flag.
+Saved configs and checkpoints record the flag; absence in old configs means false.
+Completed vanilla runs can be reused as vanilla, but cannot be reused as Double DQN.
+
+`tools.double_dqn` compares the existing moderate-only and mixed DQN controls with
+six newly trained Double DQN agents, matching the Step 2 hyperparameters, budgets,
+training seeds, environment and all-density checkpoint-selection rule. It checks
+runtime versions and rejects mismatched controls. All twelve checkpoints are evaluated
+on identical development scenarios under current inference code. Pairing is by
+training seed within each training-density condition. Runs and results are separate
+under `runs/double_dqn/` and `results/double_dqn/`. These are exploratory development
+results, not a fresh held-out test evaluation or proof of Q-value overestimation.

@@ -2,6 +2,8 @@
 
 Vanilla DQN (Mnih et al. 2015): epsilon-greedy exploration, uniform experience replay,
 hard-copied target network, Huber loss on r + gamma * (1 - terminated) * max_a' Q_target(s', a').
+Optional Double DQN selects the next action with the online network and evaluates
+that action with the target network (van Hasselt et al. 2016).
 Only `terminated` (crash) masks bootstrapping; a time-limit truncation bootstraps from the
 final observation, which is stored before the environment is reset.
 """
@@ -50,6 +52,7 @@ class DQNConfig:
     device: str = "cpu"
     train_density: str = envs.TRAIN_DENSITY  # named density, or "mixed" (uniform per episode)
     validation_density: str = envs.TRAIN_DENSITY  # named density, or "all" (equal macro mean)
+    double_dqn: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "hidden", tuple(int(h) for h in self.hidden))
@@ -64,6 +67,8 @@ class DQNConfig:
             raise ValueError("train_density must be light, moderate, dense, or mixed")
         if self.validation_density not in (*envs.DENSITIES, "all"):
             raise ValueError("validation_density must be light, moderate, dense, or all")
+        if type(self.double_dqn) is not bool:
+            raise ValueError("double_dqn must be a boolean")
 
 
 class QNetwork(nn.Module):
@@ -136,15 +141,23 @@ class DQNPolicy:
 
 
 @torch.no_grad()
-def bellman_targets(target_net, rewards, next_obs, terminated, gamma):
-    return rewards + gamma * (1.0 - terminated) * target_net(next_obs).max(dim=1).values
+def bellman_targets(target_net, rewards, next_obs, terminated, gamma, *, online_net=None):
+    """Detached bootstrap targets; providing online_net enables Double DQN selection."""
+    target_q = target_net(next_obs)
+    if online_net is None:
+        next_values = target_q.max(dim=1).values
+    else:
+        next_actions = online_net(next_obs).argmax(dim=1, keepdim=True)
+        next_values = target_q.gather(1, next_actions).squeeze(1)
+    return rewards + gamma * (1.0 - terminated) * next_values
 
 
-def dqn_update(online, target_net, optimizer, batch, gamma, max_grad_norm):
+def dqn_update(online, target_net, optimizer, batch, gamma, max_grad_norm, *, double_dqn=False):
     """One gradient step; returns detached (loss, mean predicted Q) tensors (no device sync)."""
     obs, actions, rewards, next_obs, terminated = batch
     predicted = online(obs).gather(1, actions[:, None]).squeeze(1)
-    expected = bellman_targets(target_net, rewards, next_obs, terminated, gamma)
+    expected = bellman_targets(target_net, rewards, next_obs, terminated, gamma,
+                               online_net=online if double_dqn else None)
     loss = F.smooth_l1_loss(predicted, expected)
     optimizer.zero_grad(set_to_none=True)
     loss.backward()
@@ -185,11 +198,12 @@ def _reference_density(cfg):
 
 
 def normalize_run_identity(identity):
-    """Old moderate-only runs predate the two density options; preserve safe cache reuse."""
+    """Missing density options mean moderate-only; missing double_dqn means vanilla DQN."""
     identity = copy.deepcopy(identity)
     if isinstance(identity.get("dqn"), dict):
         identity["dqn"].setdefault("train_density", envs.TRAIN_DENSITY)
         identity["dqn"].setdefault("validation_density", envs.TRAIN_DENSITY)
+        identity["dqn"].setdefault("double_dqn", False)
     return identity
 
 
@@ -312,7 +326,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                 for _ in range(cfg.gradient_steps):
                     loss, q_mean = dqn_update(online, target_net, optimizer,
                                               replay.sample(cfg.batch_size),
-                                              cfg.gamma, cfg.max_grad_norm)
+                                              cfg.gamma, cfg.max_grad_norm,
+                                              double_dqn=cfg.double_dqn)
                     updates += 1
                     window += 1
                     loss_sum, q_sum = loss_sum + loss, q_sum + q_mean
@@ -364,7 +379,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                 if cfg.validation_density == "all":
                     _write_csv(out_dir / "validation_by_density.csv", density_validations,
                                ["step", "density", *VALIDATION_COLUMNS])
-                print(f"dqn seed={seed} cr={collision_reward:g} step={step}/{cfg.total_steps} "
+                algorithm = "double_dqn" if cfg.double_dqn else "dqn"
+                print(f"{algorithm} seed={seed} cr={collision_reward:g} step={step}/{cfg.total_steps} "
                       f"eps={epsilon:.2f} val return={metrics['return']:.3f} "
                       f"coll={metrics['collision']:.2f} dist={metrics['distance_m']:.0f}m "
                       f"best@{best_step} {step / elapsed:.0f} steps/s elapsed={elapsed:.0f}s",

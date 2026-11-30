@@ -1,0 +1,272 @@
+{
+  "training_jobs": [
+    {
+      "experiment": "ddqn_moderate",
+      "seed": 0,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\moderate\\seed0"
+    },
+    {
+      "experiment": "ddqn_moderate",
+      "seed": 1,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\moderate\\seed1"
+    },
+    {
+      "experiment": "ddqn_moderate",
+      "seed": 2,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "moderate",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\moderate\\seed2"
+    },
+    {
+      "experiment": "ddqn_mixed",
+      "seed": 0,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\mixed\\seed0"
+    },
+    {
+      "experiment": "ddqn_mixed",
+      "seed": 1,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\mixed\\seed1"
+    },
+    {
+      "experiment": "ddqn_mixed",
+      "seed": 2,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": true
+      },
+      "run_dir": "runs\\double_dqn\\mixed\\seed2"
+    }
+  ],
+  "control_checkpoints": [
+    {
+      "label": "mixed_seed0",
+      "policy": "dqn",
+      "experiment": "mixed",
+      "train_seed": 0,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\mixed\\seed0\\best.pt",
+      "sha256": "0b90a10a8b73695b3b0da73cd23cad595b257fd20e22ec2dede3e10d4dc2cac7",
+      "code": "3997f1eb0e194564"
+    },
+    {
+      "label": "mixed_seed1",
+      "policy": "dqn",
+      "experiment": "mixed",
+      "train_seed": 1,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\mixed\\seed1\\best.pt",
+      "sha256": "1c6cb94741273d166cb8e6ffdcf94c0677de42dfa581cc5384ad09d1fb509e39",
+      "code": "3997f1eb0e194564"
+    },
+    {
+      "label": "mixed_seed2",
+      "policy": "dqn",
+      "experiment": "mixed",
+      "train_seed": 2,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\mixed\\seed2\\best.pt",
+      "sha256": "97daaa04d09a5843591430a358f79f9aec0758c42802e0e6f2cd6bf9a7d50a8d",
+      "code": "3997f1eb0e194564"
+    },
+    {
+      "label": "moderate_seed0",
+      "policy": "dqn",
+      "experiment": "moderate",
+      "train_seed": 0,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\moderate\\seed0\\best.pt",
+      "sha256": "2dc4c92447fa6a6d80fcff95faa662c02e124c98a47d00cedfd3b2d62c82da05",
+      "code": "3997f1eb0e194564"
+    },
+    {
+      "label": "moderate_seed1",
+      "policy": "dqn",
+      "experiment": "moderate",
+      "train_seed": 1,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\moderate\\seed1\\best.pt",
+      "sha256": "49c8ef061563948640b1ad7b1643b4bae5647e10eab7624c4acc51ff3abbd74f",
+      "code": "3997f1eb0e194564"
+    },
+    {
+      "label": "moderate_seed2",
+      "policy": "dqn",
+      "experiment": "moderate",
+      "train_seed": 2,
+      "kind": "dqn",
+      "checkpoint": "runs\\density\\moderate\\seed2\\best.pt",
+      "sha256": "c791f4ccac95177f882819f325eba115d7ee7f22f77752ca85d27e0207fd78ff",
+      "code": "3997f1eb0e194564"
+    }
+  ],
+  "treatment": "online argmax; target network evaluates the chosen next action",
+  "validation": "equal macro return over all densities; earliest checkpoint on ties",
+  "evaluation_split": "development",
+  "evaluation_episodes_per_density": 100,
+  "versions": {
+    "highway-env": "1.12.1",
+    "gymnasium": "1.2.2",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "python": "3.13.1"
+  },
+  "source_sha256": {
+    "C:\\Users\\roypa\\highway-dqn\\tools\\double_dqn.py": "ecd6cc0f0296ea3efee321bf7e6587fe733070837df06022f14e924abac5e9ed",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\dqn.py": "68402a562ab99219f1796a869514f26bee768689576aaf0f78822320e3dddb72",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\envs.py": "03bbe105650e223dad22728be7f1de102c7878b6b4363c50791bb5783fb60ac3",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\evaluate.py": "76b600de0fadf07bd66ddc18cf3897d51a5298e09b73b475f80f1ad1972f7abc",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\experiment.py": "a47fae418497ed71e90e9e44a3518a977e3b41bd7fe4b5a13bb3d556b82c538f",
+    "C:\\Users\\roypa\\highway-dqn\\tools\\mixed_density.py": "f4156f498cf7139af2e905aa2a5b8a2d42988026098261c37adb9d471ef5149b"
+  }
+}

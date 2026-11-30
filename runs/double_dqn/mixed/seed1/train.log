@@ -1,0 +1,25 @@
+train experiment=ddqn_mixed seed=1 collision_reward=-1 overrides={'total_steps': 60000, 'learning_starts': 1000, 'buffer_size': 200000, 'batch_size': 64, 'lr': 0.0005, 'gamma': 0.99, 'train_freq': 1, 'gradient_steps': 1, 'target_update': 500, 'eps_start': 1.0, 'eps_end': 0.05, 'exploration_fraction': 0.3, 'hidden': (128, 128), 'max_grad_norm': 10.0, 'val_every': 2500, 'val_episodes': 50, 'device': 'cpu', 'train_density': 'mixed', 'validation_density': 'all', 'double_dqn': True}
+double_dqn seed=1 cr=-1 step=2500/60000 eps=0.87 val return=8.208 coll=0.98 dist=267m best@2500 38 steps/s elapsed=65s
+double_dqn seed=1 cr=-1 step=5000/60000 eps=0.74 val return=17.540 coll=0.51 dist=525m best@5000 29 steps/s elapsed=172s
+double_dqn seed=1 cr=-1 step=7500/60000 eps=0.60 val return=18.394 coll=0.37 dist=533m best@7500 25 steps/s elapsed=298s
+double_dqn seed=1 cr=-1 step=10000/60000 eps=0.47 val return=19.184 coll=0.28 dist=549m best@10000 23 steps/s elapsed=437s
+double_dqn seed=1 cr=-1 step=12500/60000 eps=0.34 val return=19.604 coll=0.29 dist=565m best@12500 22 steps/s elapsed=578s
+double_dqn seed=1 cr=-1 step=15000/60000 eps=0.21 val return=18.376 coll=0.40 dist=546m best@12500 22 steps/s elapsed=696s
+double_dqn seed=1 cr=-1 step=17500/60000 eps=0.08 val return=19.454 coll=0.22 dist=547m best@12500 21 steps/s elapsed=821s
+double_dqn seed=1 cr=-1 step=20000/60000 eps=0.05 val return=19.261 coll=0.29 dist=548m best@12500 21 steps/s elapsed=945s
+double_dqn seed=1 cr=-1 step=22500/60000 eps=0.05 val return=20.216 coll=0.27 dist=583m best@22500 21 steps/s elapsed=1055s
+double_dqn seed=1 cr=-1 step=25000/60000 eps=0.05 val return=19.585 coll=0.31 dist=566m best@22500 21 steps/s elapsed=1169s
+double_dqn seed=1 cr=-1 step=27500/60000 eps=0.05 val return=19.507 coll=0.25 dist=565m best@22500 21 steps/s elapsed=1291s
+double_dqn seed=1 cr=-1 step=30000/60000 eps=0.05 val return=19.845 coll=0.25 dist=570m best@22500 21 steps/s elapsed=1399s
+double_dqn seed=1 cr=-1 step=32500/60000 eps=0.05 val return=19.680 coll=0.19 dist=559m best@22500 22 steps/s elapsed=1509s
+double_dqn seed=1 cr=-1 step=35000/60000 eps=0.05 val return=20.214 coll=0.19 dist=581m best@22500 22 steps/s elapsed=1619s
+double_dqn seed=1 cr=-1 step=37500/60000 eps=0.05 val return=20.705 coll=0.25 dist=600m best@37500 22 steps/s elapsed=1729s
+double_dqn seed=1 cr=-1 step=40000/60000 eps=0.05 val return=19.813 coll=0.21 dist=571m best@37500 22 steps/s elapsed=1839s
+double_dqn seed=1 cr=-1 step=42500/60000 eps=0.05 val return=19.789 coll=0.19 dist=560m best@37500 22 steps/s elapsed=1970s
+double_dqn seed=1 cr=-1 step=45000/60000 eps=0.05 val return=20.440 coll=0.19 dist=587m best@37500 22 steps/s elapsed=2093s
+double_dqn seed=1 cr=-1 step=47500/60000 eps=0.05 val return=20.420 coll=0.19 dist=584m best@37500 21 steps/s elapsed=2224s
+double_dqn seed=1 cr=-1 step=50000/60000 eps=0.05 val return=19.779 coll=0.21 dist=563m best@37500 21 steps/s elapsed=2350s
+double_dqn seed=1 cr=-1 step=52500/60000 eps=0.05 val return=20.260 coll=0.19 dist=578m best@37500 21 steps/s elapsed=2475s
+double_dqn seed=1 cr=-1 step=55000/60000 eps=0.05 val return=20.043 coll=0.18 dist=566m best@37500 21 steps/s elapsed=2598s
+double_dqn seed=1 cr=-1 step=57500/60000 eps=0.05 val return=20.389 coll=0.19 dist=582m best@37500 21 steps/s elapsed=2724s
+double_dqn seed=1 cr=-1 step=60000/60000 eps=0.05 val return=20.715 coll=0.19 dist=591m best@60000 21 steps/s elapsed=2859s

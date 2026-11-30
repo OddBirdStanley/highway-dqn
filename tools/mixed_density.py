@@ -43,9 +43,9 @@ def training_jobs(reference_runs, runs_dir, seeds, smoke=False):
 
 
 def policy_specs(runs_dir, seeds):
-    runs = experiment.discover_runs(runs_dir, FAMILIES)
+    runs = [run for run in experiment.discover_runs(runs_dir, FAMILIES) if run[1] in seeds]
     if {(exp, seed) for exp, seed, _ in runs} != {(exp, seed) for exp in FAMILIES for seed in seeds}:
-        raise ValueError("both arms must have exactly the requested completed training seeds")
+        raise ValueError("both arms must have completed runs for every requested training seed")
     experiment.check_run_configs(runs)
     setups = []
     specs = []
@@ -56,7 +56,8 @@ def policy_specs(runs_dir, seeds):
             raise ValueError(f"{best}: wrong training or validation density")
         if cfg["collision_reward"] != -1 or cfg["env"] != envs.env_config():
             raise ValueError(f"{best}: reward or environment changed")
-        setups.append({k: v for k, v in cfg["dqn"].items() if k not in ("train_density", "device")})
+        normalized = asdict(dqn.DQNConfig(**cfg["dqn"]))
+        setups.append({k: v for k, v in normalized.items() if k not in ("train_density", "device")})
         specs.append({"label": f"{exp}_seed{seed}", "policy": "dqn", "experiment": exp,
                       "train_seed": seed, "kind": "dqn", "checkpoint": str(best),
                       "sha256": experiment.sha256_file(best),

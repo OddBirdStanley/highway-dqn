@@ -1,0 +1,13 @@
+policy,experiment,density,episodes,train_seeds,collisions,rear_end,struck_from_behind,lane_change,side,unknown
+dqn,ddqn_mixed,light,300,3,24,22,0,2,0,0
+dqn,ddqn_mixed,moderate,300,3,7,3,0,4,0,0
+dqn,ddqn_mixed,dense,300,3,132,109,0,19,4,0
+dqn,ddqn_moderate,light,300,3,11,8,0,3,0,0
+dqn,ddqn_moderate,moderate,300,3,18,12,0,6,0,0
+dqn,ddqn_moderate,dense,300,3,146,111,0,32,3,0
+dqn,dqn_mixed,light,300,3,29,17,0,12,0,0
+dqn,dqn_mixed,moderate,300,3,4,2,0,2,0,0
+dqn,dqn_mixed,dense,300,3,125,104,0,18,3,0
+dqn,dqn_moderate,light,300,3,4,4,0,0,0,0
+dqn,dqn_moderate,moderate,300,3,24,18,0,5,1,0
+dqn,dqn_moderate,dense,300,3,162,137,0,19,6,0
