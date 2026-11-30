@@ -269,11 +269,13 @@ def train_job(job):
         with redirect_stdout(log), redirect_stderr(log):
             cfg = dqn.DQNConfig(**job["overrides"])
             args = (cfg, job["seed"], job["collision_reward"], run_dir)
+            execution = ({"validation_workers": job["validation_workers"]}
+                         if "validation_workers" in job else {})
             header = (f"train experiment={job['experiment']} seed={job['seed']} "
                       f"collision_reward={job['collision_reward']:g} overrides={job['overrides']}")
             print(header)
             try:
-                best = dqn.train(*args)
+                best = dqn.train(*args, **execution)
             except FileExistsError:
                 if not (run_dir / "complete.json").exists():
                     raise
@@ -281,7 +283,7 @@ def train_job(job):
                 aside = move_aside(run_dir, "superseded")
                 print(f"completed run with a different config moved to {aside}; retraining")
                 print(header)
-                best = dqn.train(*args)
+                best = dqn.train(*args, **execution)
             result["best"] = str(best)
     except Exception:
         result.update(status="failed", error=traceback.format_exc())

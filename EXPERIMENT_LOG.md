@@ -246,3 +246,118 @@ not justify replacing the mixed DQN default. They neither prove nor rule out
 Q-value overestimation, and they do not constitute a fresh held-out test result.
 The next proposed experiment is the lower-speed control range, motivated by
 the continuing rear-end failures; it has not been changed in this step.
+
+## Step 4: Lower-speed controls and faster validation (2026-11-29)
+
+Protocol fixed before training: mixed-density vanilla DQN, seeds 0/1/2, 60,000
+interactions each, adding 15 m/s to the original 20/25/30 m/s target-speed grid.
+The action count remains five. The existing mixed DQN runs from Step 2 are the
+controls. All other learning settings, rewards (including reward_speed_range
+20-30 m/s), observations, traffic configuration and scenario seeds are unchanged.
+Both arms select by macro validation return over the same 50 scenarios per density
+every 2500 steps, earliest on ties. Evaluate six selected models on 100 shared
+development scenarios per density (1800 episodes). This is a control-range
+ablation on development scenarios, not a fresh held-out evaluation.
+
+The installed highway-env MDPVehicle implementation assumes a uniformly spaced
+target-speed grid, so configuration validation enforces that requirement. The
+15/20/25/30 m/s grid preserves 5 m/s increments and the initial 25 m/s target.
+Saved configurations/checkpoints record the controls, and evaluation/video creation
+use the policy's saved grid. Older configurations default to the historical grid.
+
+Hardware inspected: Intel Core i7-14700F (20 cores, 28 threads), NVIDIA RTX 5060 Ti,
+16 GB system RAM. Installed torch is 2.12.0+cpu; CUDA is unavailable in this build.
+No package/runtime or device change was made for this experiment. A prior Double
+DQN run spent 1713.1 of 2891.0 seconds (59.3%) validating checkpoints. Independent
+validation episodes can use CPU processes without changing learning updates.
+
+Benchmark on the existing mixed DQN seed-0 checkpoint, all three densities and 50
+validation seeds per density: serial = 68.79 s; three workers = 24.01 s including
+startup, 22.13 s with the persistent pool warm (3.11x validation speedup). All
+150 episode rows matched serial execution exactly in both parallel passes. This
+is a validation benchmark, not a claim of the same speedup for full training.
+Raw timings are saved in `results/speed_range/validation_benchmark.json`.
+
+Parallel validation uses private network snapshots and seed-ordered result
+assembly. The integrated suite passed 96 tests in 43.10 s, including bit-exact
+training-weight/validation/checkpoint-selection equivalence between serial and
+parallel validation with lower-speed controls. The subsequent video-grid change
+passed all five video tests in 2.90 s (97 distinct tests across these checks).
+A two-condition 128-step smoke run completed training, evaluation and reporting.
+
+Full command: `.venv\Scripts\python.exe -m tools.speed_range --jobs 3
+--validation-workers 3 --eval-jobs 6 --episodes 100`. Only three new lower-speed
+agents are trained; nine persistent validation workers are shared across the
+three runs (three per run), with one Torch thread per process. Training transitions
+and update order remain sequential within a run. Config and source hashes are
+recorded in `results/speed_range/protocol.json`. Runs use `runs/speed_range/lower/`;
+reports use `results/speed_range/development/`.
+
+A component probe during the three concurrent runs timed 500 real moderate-traffic
+steps using the existing control policy and 1000 synthetic-replay updates after
+warmup (batch 64, same MLP, Adam, CPU with one Torch thread). Means per operation:
+environment step = 19.582 ms; action inference = 0.158 ms; amortized episode reset
+= 0.165 ms per step; replay sample plus gradient update = 0.974 ms. This identifies
+CPU simulation as the dominant component in this probe. It is not a CUDA benchmark
+or a full-training profile; hardware-load effects and synthetic replay limit direct
+extrapolation. Raw timings are in `results/speed_range/component_timings.json`.
+
+All three full training runs completed: seed 0 = 29.36 min, seed 1 = 29.14 min,
+seed 2 = 29.30 min. Validation occupied 12.74/12.30/12.77 min respectively.
+Each used 60,000 interactions, 59,001 gradient updates, 24 macro validation rows
+and 72 per-density rows. Selected steps were 50,000/10,000/57,500. These observed
+wall times are shorter than the previous roughly 47-48 min Double DQN runs, but
+that comparison also changes the policy, algorithm and concurrent run count;
+the controlled acceleration result is the 3.11x validation benchmark above.
+
+Training and all 1800 evaluation episodes finished before the usage-limit
+interruption. That interruption prevented the final audit command from executing;
+it did not interrupt a training run. The audit was subsequently completed: every
+model/density group has the same 100 development scenarios with no duplicate or
+missing rows, all 900 control episodes reproduce every original saved metric
+exactly, selected checkpoints match the earliest maximum validation return,
+losses/Q means are finite, and control/source hashes match the fixed protocol.
+Paired effects were checked against per-run results. The PNG was visually checked;
+the PDF, crash types, per-seed rear-end counts and CSV reports are saved alongside it.
+
+Collision rates are mean +/- SD across three training seeds:
+
+| Density | Standard 20/25/30 m/s | Lower 15/20/25/30 m/s | Lower minus standard |
+|---|---:|---:|---:|
+| Light | 9.7 +/- 2.1% | 24.7 +/- 16.7% | +15.0 pp |
+| Moderate | 1.3 +/- 0.6% | 1.0 +/- 1.7% | -0.3 pp |
+| Dense | 41.7 +/- 3.1% | 4.7 +/- 0.6% | -37.0 pp |
+
+Dense collisions fell in every matched seed pair (41->5%, 45->5%, 39->4%).
+Rear-end crashes fell from 104 to 11 across 300 dense episodes; all dense crashes
+fell from 125 to 14. Completion increased from 58.3% to 95.3%. Distance was nearly
+unchanged on average (467.8->470.5 m), while mean per-episode average speed fell
+from 20.28 to 16.35 m/s. Return rose from 16.30 to 21.14. The new agents therefore
+survived much more often by moving more slowly, with similar total dense progress.
+
+Light collisions increased in every pair (8->15%, 9->15%, 12->44%); the third
+seed is especially concerning. Rear-ends increased from 17 to 54 and lane-change
+crashes from 12 to 20 across 300 light episodes. Light speed rose from 25.26 to
+27.95 m/s, distance from 735.8 to 767.5 m, and return from 25.09 to 25.65 despite
+the safety regression. This is not an overall safety improvement. The mismatch
+between return and light safety is evidence to investigate reward/checkpoint
+selection and high-speed behavior; it does not establish a single cause.
+
+Moderate collisions were nearly unchanged (4->3 crashes across 300 episodes).
+Distance fell from 603.1 to 544.9 m and speed from 20.34 to 18.25 m/s. Return
+increased from 21.57 to 22.77 and lane changes fell from 16.96 to 5.27 per minute.
+Across equally weighted densities, macro return increased from 20.99 to 23.19.
+Higher return does not remove the light-traffic regression or slower moderate progress.
+
+Actual mixed step exposure (light/moderate/dense): seed 0 = 19566/20865/19569;
+seed 1 = 19862/21894/18244; seed 2 = 20260/21072/18668. Dense traffic supplied
+30.4-32.6% of interactions, versus 22.8-24.8% in the original mixed controls.
+Uniform episode sampling was unchanged; the treatment changed episode lengths
+and therefore effective step exposure. This experiment does not separate the
+immediate physical benefit of a lower target from the resulting learning exposure.
+
+Keep the lower-speed controls opt-in. The dense result supports the speed-floor
+hypothesis, while the consistent light regression warrants investigation before
+changing defaults. These are three-seed development results, not a fresh held-out
+test evaluation. The next proposed analysis is light-traffic decision traces and
+crash timing, particularly lower-speed seed 2; no reward/default change was made.

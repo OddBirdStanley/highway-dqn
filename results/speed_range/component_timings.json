@@ -1,0 +1,12 @@
+{
+  "env_steps": 500,
+  "updates": 1000,
+  "density": "moderate",
+  "device": "cpu",
+  "torch_threads": 1,
+  "env_step_ms": 19.581996002001688,
+  "inference_ms": 0.15791579871438444,
+  "amortized_reset_ms": 0.16484719957225025,
+  "replay_and_update_ms": 0.9737535999156535,
+  "note": "Component timings during three concurrent experiment runs; synthetic replay updates, real environment rollouts."
+}

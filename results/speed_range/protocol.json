@@ -1,0 +1,167 @@
+{
+  "training_jobs": [
+    {
+      "experiment": "lower",
+      "seed": 0,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": false,
+        "target_speeds": [
+          15.0,
+          20.0,
+          25.0,
+          30.0
+        ]
+      },
+      "validation_workers": 3,
+      "run_dir": "runs\\speed_range\\lower\\seed0"
+    },
+    {
+      "experiment": "lower",
+      "seed": 1,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": false,
+        "target_speeds": [
+          15.0,
+          20.0,
+          25.0,
+          30.0
+        ]
+      },
+      "validation_workers": 3,
+      "run_dir": "runs\\speed_range\\lower\\seed1"
+    },
+    {
+      "experiment": "lower",
+      "seed": 2,
+      "collision_reward": -1.0,
+      "overrides": {
+        "total_steps": 60000,
+        "learning_starts": 1000,
+        "buffer_size": 200000,
+        "batch_size": 64,
+        "lr": 0.0005,
+        "gamma": 0.99,
+        "train_freq": 1,
+        "gradient_steps": 1,
+        "target_update": 500,
+        "eps_start": 1.0,
+        "eps_end": 0.05,
+        "exploration_fraction": 0.3,
+        "hidden": [
+          128,
+          128
+        ],
+        "max_grad_norm": 10.0,
+        "val_every": 2500,
+        "val_episodes": 50,
+        "device": "cpu",
+        "train_density": "mixed",
+        "validation_density": "all",
+        "double_dqn": false,
+        "target_speeds": [
+          15.0,
+          20.0,
+          25.0,
+          30.0
+        ]
+      },
+      "validation_workers": 3,
+      "run_dir": "runs\\speed_range\\lower\\seed2"
+    }
+  ],
+  "control_checkpoints": [
+    {
+      "checkpoint": "runs\\density\\mixed\\seed0\\best.pt",
+      "sha256": "0b90a10a8b73695b3b0da73cd23cad595b257fd20e22ec2dede3e10d4dc2cac7"
+    },
+    {
+      "checkpoint": "runs\\density\\mixed\\seed1\\best.pt",
+      "sha256": "1c6cb94741273d166cb8e6ffdcf94c0677de42dfa581cc5384ad09d1fb509e39"
+    },
+    {
+      "checkpoint": "runs\\density\\mixed\\seed2\\best.pt",
+      "sha256": "97daaa04d09a5843591430a358f79f9aec0758c42802e0e6f2cd6bf9a7d50a8d"
+    }
+  ],
+  "treatment": {
+    "standard": [
+      20,
+      25,
+      30
+    ],
+    "lower": [
+      15.0,
+      20.0,
+      25.0,
+      30.0
+    ]
+  },
+  "validation": "same seeds per density; equal macro return; earliest on ties",
+  "validation_episodes_per_density": 50,
+  "validation_every": 2500,
+  "evaluation_split": "development",
+  "evaluation_episodes_per_density": 100,
+  "versions": {
+    "highway-env": "1.12.1",
+    "gymnasium": "1.2.2",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "python": "3.13.1"
+  },
+  "validation_workers": 3,
+  "source_sha256": {
+    "C:\\Users\\roypa\\highway-dqn\\tools\\speed_range.py": "a95b8e7080d268615cfcdce81b8d80d7d8e5f1fe3402457ea75861a5c65315bb",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\dqn.py": "586368228160dd569a10286fe2dffbdceab06191fa0848041c0306414ed3f218",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\envs.py": "a109c08535504b9cef229006e7d8e253a508c8d8b47415bca898acd99be6045e",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\evaluate.py": "ecb729e0f9b24cf60241fecc3dba32a4da66d9c58d3b7d97340c7e3e2ed087ef",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\experiment.py": "40cc617cc521384706ff9945ceb55d8080535122e0933cf27c23a23268326b35",
+    "C:\\Users\\roypa\\highway-dqn\\hdqn\\validation.py": "2cb8a87fd716952548f062719f800e1de1e3c63e3a56c40c63169b6ff3496c6f"
+  }
+}

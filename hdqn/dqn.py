@@ -53,9 +53,11 @@ class DQNConfig:
     train_density: str = envs.TRAIN_DENSITY  # named density, or "mixed" (uniform per episode)
     validation_density: str = envs.TRAIN_DENSITY  # named density, or "all" (equal macro mean)
     double_dqn: bool = False
+    target_speeds: tuple | None = None  # None preserves historical 20/25/30 m/s controls
 
     def __post_init__(self):
         object.__setattr__(self, "hidden", tuple(int(h) for h in self.hidden))
+        object.__setattr__(self, "target_speeds", envs.normalize_target_speeds(self.target_speeds))
         if not self.total_steps > 0 or not self.total_steps >= self.learning_starts >= self.batch_size:
             raise ValueError("need total_steps >= learning_starts >= batch_size, total_steps > 0")
         if min(self.train_freq, self.gradient_steps, self.target_update, self.val_every,
@@ -122,8 +124,9 @@ class DQNPolicy:
 
     name = "dqn"
 
-    def __init__(self, net, device="cpu", name=None):
+    def __init__(self, net, device="cpu", name=None, target_speeds=None):
         self.net, self.device = net, torch.device(device)
+        self.target_speeds = target_speeds
         if name is not None:
             self.name = name
         self.checkpoint = None
@@ -186,15 +189,20 @@ def library_versions():
 def _run_identity(cfg, seed, collision_reward):
     ident = {"dqn": asdict(cfg), "seed": int(seed), "collision_reward": float(collision_reward),
              "train_density": cfg.train_density,
-             "env": envs.env_config(_reference_density(cfg), collision_reward)}
+             "env": envs.env_config(_reference_density(cfg), collision_reward, **_speed_kwargs(cfg))}
     if cfg.train_density == "mixed":
-        ident["train_env_configs"] = {d: envs.env_config(d, collision_reward) for d in envs.DENSITIES}
+        ident["train_env_configs"] = {d: envs.env_config(d, collision_reward, **_speed_kwargs(cfg))
+                                      for d in envs.DENSITIES}
         ident["density_sampling"] = "uniform per episode, independent RNG stream"
     return json.loads(json.dumps(ident))  # tuples -> lists, as read back from disk
 
 
 def _reference_density(cfg):
     return envs.TRAIN_DENSITY if cfg.train_density == "mixed" else cfg.train_density
+
+
+def _speed_kwargs(cfg):
+    return {} if cfg.target_speeds is None else {"target_speeds": cfg.target_speeds}
 
 
 def normalize_run_identity(identity):
@@ -204,6 +212,7 @@ def normalize_run_identity(identity):
         identity["dqn"].setdefault("train_density", envs.TRAIN_DENSITY)
         identity["dqn"].setdefault("validation_density", envs.TRAIN_DENSITY)
         identity["dqn"].setdefault("double_dqn", False)
+        identity["dqn"].setdefault("target_speeds", None)
     return identity
 
 
@@ -227,10 +236,11 @@ def _save_checkpoint(path, net, cfg, seed, collision_reward, step, validation):
             "config": asdict(cfg), "seed": int(seed), "collision_reward": float(collision_reward),
             "step": int(step), "validation": {k: float(v) for k, v in validation.items()},
             "obs_size": envs.OBS_SIZE, "n_actions": envs.N_ACTIONS,
-            "env_config": envs.env_config(_reference_density(cfg), collision_reward),
+            "env_config": envs.env_config(_reference_density(cfg), collision_reward, **_speed_kwargs(cfg)),
             "versions": library_versions()}
     if cfg.train_density == "mixed":
-        ckpt["train_env_configs"] = {d: envs.env_config(d, collision_reward) for d in envs.DENSITIES}
+        ckpt["train_env_configs"] = {d: envs.env_config(d, collision_reward, **_speed_kwargs(cfg))
+                                      for d in envs.DENSITIES}
     _atomic_write(path, lambda p: torch.save(ckpt, p))
 
 
@@ -254,8 +264,12 @@ def _prepare_out_dir(out_dir, identity):
     return None
 
 
-def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
+def train(cfg, seed, collision_reward, out_dir, validate_fn=None, *, validation_workers=1):
     """Train one DQN run into out_dir; returns the path to best.pt."""
+    if type(validation_workers) is not int or validation_workers < 1:
+        raise ValueError("validation_workers must be a positive integer")
+    if validate_fn is not None and validation_workers != 1:
+        raise ValueError("parallel validation requires the standard evaluator")
     out_dir = Path(out_dir)
     identity = _run_identity(cfg, seed, collision_reward)
     reused = _prepare_out_dir(out_dir, identity)
@@ -263,7 +277,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
         return reused
     if validate_fn is None:
         from .evaluate import run_episodes as validate_fn
-    _write_json(out_dir / "config.json", dict(identity, versions=library_versions()))
+    _write_json(out_dir / "config.json", dict(identity, versions=library_versions(),
+                                             execution={"validation_workers": validation_workers}))
 
     random.seed(seed)
     np.random.seed(seed)
@@ -279,7 +294,7 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
     online = QNetwork(envs.OBS_SIZE, envs.N_ACTIONS, cfg.hidden).to(device)
     target_net = copy.deepcopy(online).eval().requires_grad_(False)
     optimizer = torch.optim.Adam(online.parameters(), lr=cfg.lr)
-    greedy = DQNPolicy(online, device)
+    greedy = DQNPolicy(online, device, target_speeds=cfg.target_speeds)
     val_seeds = envs.seeds("validation", cfg.val_episodes)
 
     episodes, losses, validations, density_validations = [], [], [], []
@@ -293,7 +308,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
     window = updates = 0
     best_step, best_return = None, -math.inf
     val_time = 0.0
-    env = envs.make_env(_reference_density(cfg), collision_reward)
+    env = envs.make_env(_reference_density(cfg), collision_reward, **_speed_kwargs(cfg))
+    validation_pool = None
 
     def reset_episode():
         density = cfg.train_density
@@ -306,6 +322,9 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
 
     started = time.perf_counter()
     try:
+        if validation_workers > 1:
+            from .validation import ParallelValidation
+            validation_pool = ParallelValidation(validation_workers)
         obs, episode_density = reset_episode()
         ep_return, ep_len = 0.0, 0
         for step in range(1, cfg.total_steps + 1):
@@ -353,9 +372,13 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                 t0 = time.perf_counter()
                 online.eval()
                 per_density = []
-                for density in validation_densities:
-                    df = validate_fn(greedy, val_seeds, density=density,
-                                     collision_reward=collision_reward)
+                if validation_pool is not None:
+                    frames = validation_pool.run(greedy, val_seeds, validation_densities, collision_reward)
+                else:
+                    frames = [validate_fn(greedy, val_seeds, density=density,
+                                          collision_reward=collision_reward)
+                              for density in validation_densities]
+                for density, df in zip(validation_densities, frames):
                     means = {c: float(df[c].mean()) for c in VALIDATION_COLUMNS}
                     per_density.append(means)
                     density_validations.append({"step": step, "density": density, **means})
@@ -387,6 +410,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
                       flush=True)
     finally:
         env.close()
+        if validation_pool is not None:
+            validation_pool.close()
 
     elapsed = time.perf_counter() - started
     _write_json(out_dir / "complete.json", {
@@ -394,7 +419,8 @@ def train(cfg, seed, collision_reward, out_dir, validate_fn=None):
         "elapsed_s": elapsed, "val_elapsed_s": val_time,
         "steps_per_s": cfg.total_steps / elapsed,
         "train_steps_by_density": train_steps_by_density,
-        "best_step": best_step, "best_return": best_return, "versions": library_versions()})
+        "best_step": best_step, "best_return": best_return, "versions": library_versions(),
+        "execution": {"validation_workers": validation_workers}})
     return out_dir / "best.pt"
 
 
@@ -404,6 +430,6 @@ def load_policy(path, device="cpu"):
     net = QNetwork(ckpt["obs_size"], ckpt["n_actions"], tuple(ckpt["config"]["hidden"]))
     net.load_state_dict(ckpt["state_dict"])
     net.to(device).eval()
-    policy = DQNPolicy(net, device)
+    policy = DQNPolicy(net, device, target_speeds=ckpt["config"].get("target_speeds"))
     policy.checkpoint = ckpt
     return policy

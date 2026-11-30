@@ -114,7 +114,9 @@ class _Filming:
 def record_episode(policy, density, scenario_seed, path, title=None):
     """Roll `policy` on one scenario via evaluate.run_episode and write an MP4; return its
     metrics row (evaluate.ROW_COLUMNS, crash type included, plus density and n_frames)."""
-    env = envs.make_env(density, render=True)
+    speeds = getattr(policy, "target_speeds", None)
+    speed_kwargs = {} if speeds is None else {"target_speeds": speeds}
+    env = envs.make_env(density, render=True, **speed_kwargs)
     base = env.unwrapped
     cap = FrameCapture(base)
     base.set_record_video_wrapper(cap)

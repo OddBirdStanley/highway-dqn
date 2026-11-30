@@ -1,0 +1,26 @@
+{
+  "steps": 60000,
+  "updates": 59001,
+  "episodes": 2470,
+  "elapsed_s": 1748.3501740999054,
+  "val_elapsed_s": 738.0446236998541,
+  "steps_per_s": 34.31806790701383,
+  "train_steps_by_density": {
+    "light": 19862,
+    "moderate": 21894,
+    "dense": 18244
+  },
+  "best_step": 10000,
+  "best_return": 23.656669440891292,
+  "versions": {
+    "highway-env": "1.12.1",
+    "gymnasium": "1.2.2",
+    "torch": "2.12.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "python": "3.13.1"
+  },
+  "execution": {
+    "validation_workers": 3
+  }
+}

@@ -90,3 +90,24 @@ on identical development scenarios under current inference code. Pairing is by
 training seed within each training-density condition. Runs and results are separate
 under `runs/double_dqn/` and `results/double_dqn/`. These are exploratory development
 results, not a fresh held-out test evaluation or proof of Q-value overestimation.
+
+## Follow-up: lower-speed controls and parallel validation
+
+`DQNConfig.target_speeds=None` means historical controls; a supplied finite,
+nonnegative, increasing, uniformly spaced grid is written into the environment's
+DiscreteMetaAction configuration and saved metadata. The experiment adds 15 m/s
+to 20/25/30 m/s, preserving five actions, 5 m/s increments and 25 m/s initial speed.
+Reward normalization/ranges remain unchanged. Missing grids in old run identities
+normalize to None. Loaded policies carry the grid into evaluation and rendering.
+
+`validation_workers` is an execution option, not a learning hyperparameter. The
+default is one. Persistent spawn workers validate immutable CPU network snapshots;
+results are assembled in original density/scenario order. The parent training
+RNGs, transitions, update schedule and checkpoint-selection rule stay unchanged.
+Worker count is recorded separately in config/completion metadata. Custom injected
+validation functions remain serial. Tests require bit-exact training/validation
+equivalence, and a real-checkpoint benchmark checks every episode metric.
+
+`tools.speed_range` reuses completed mixed DQN controls and trains three lower-speed
+agents. All non-treatment hyperparameters/environment fields and runtime versions
+must match. Development pairing is within training seed and traffic density.

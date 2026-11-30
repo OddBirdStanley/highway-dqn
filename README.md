@@ -189,6 +189,41 @@ from 20.99 to 20.79. Moderate-only dense collisions fell on average (54.0% to
 optional. See Step 3 of `EXPERIMENT_LOG.md` and
 `results/double_dqn/development/comparison.png` for results and limitations.
 
+## Lower-speed control experiment
+
+`DQNConfig.target_speeds` optionally supplies a uniformly spaced target-speed grid.
+The default `None` preserves historical 20/25/30 m/s controls. A saved policy's
+grid is used during training validation, evaluation and video recording; rewards
+and the five meta-actions are unchanged.
+
+```sh
+python -m tools.speed_range --jobs 3 --validation-workers 3 --eval-jobs 6 --episodes 100
+```
+
+This compares the three existing mixed-density DQN controls in `runs/density/mixed/`
+with three newly trained 15/20/25/30 m/s agents. It keeps the 60k interaction budget,
+training seeds and all-density validation protocol. Outputs are under
+`runs/speed_range/lower/` and `results/speed_range/development/`. The protocol records
+source/control hashes and the manifest records each policy's environment settings.
+`--phase train|evaluate|report` selects one stage; `--smoke --seeds 0 --episodes 2`
+runs two tiny conditions in git-ignored scratch directories.
+
+Validation can run in persistent CPU workers without changing training updates,
+validation scenarios or checkpoint selection. `dqn.train(..., validation_workers=3)`
+enables it; the default is serial. The speed-range runner exposes the same option
+as `--validation-workers`. `python -m tools.benchmark_validation --workers 3`
+compares serial/parallel timings and asserts exact per-episode equality. On the
+current machine, three workers cut a 150-episode validation pass from 68.8 to
+22.1 seconds with a warm pool; full-training gains depend on the remaining work.
+
+The completed three-seed experiment sharply reduced dense collisions (41.7% to
+4.7%) while increasing light collisions (9.7% to 24.7%); moderate collisions were
+similar (1.3% to 1.0%). Dense distance was nearly unchanged, while moderate distance
+fell. Macro return increased from 20.99 to 23.19 despite the light safety regression.
+The lower-speed setting remains optional. Full training took 29.1-29.4 minutes per
+run with parallel validation. See Step 4 of `EXPERIMENT_LOG.md` and
+`results/speed_range/development/comparison.png` for details and limitations.
+
 ## Appendix
 
 `appendix/vehicle_selection/` keeps the notebook's original study, *which vehicles should a highway DQN observe?*, at the owner's request. It is **outside the proposal's scope** and uses its own environment settings: 10 Hz simulation, 5 Hz policy, 30 vehicles and a 120 m sensor. Run it with `python3 -m appendix.vehicle_selection.run --mode pilot --jobs 6`, then `--mode full --allow-full`. Results go to `appendix/vehicle_selection/results/vehicle_selection_v1/<mode>/`. `PORTING.md` lists the changes made in the port, and Appendix A of the notebook summarises the study.

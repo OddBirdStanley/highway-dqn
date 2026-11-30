@@ -81,6 +81,16 @@ def test_video_row_is_evaluate_row(tmp_path):
     assert row["n_frames"] == 1 + per_decision * row["steps"] + int(video.HOLD_S * fps)
 
 
+def test_video_uses_policy_speed_grid(tmp_path):
+    policy = Fixed([4])
+    policy.target_speeds = (15., 20., 25., 30.)
+    seed = envs.DEVELOPMENT_SEED0
+    row = video.record_episode(policy, "dense", seed, tmp_path / "lower.mp4")
+    ref = evaluate.run_episodes(policy, [seed], density="dense").iloc[0]
+    assert {key: row[key] for key in evaluate.ROW_COLUMNS} == {
+        key: ref[key] for key in evaluate.ROW_COLUMNS}
+
+
 class Spy:
     """Random policy that records the lane-dash constants at each decision; optionally raises."""
     name = "spy"

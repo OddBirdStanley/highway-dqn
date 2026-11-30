@@ -52,10 +52,24 @@ def seeds(split, n):
     return list(range(start, start + n))
 
 
-def env_config(density="moderate", collision_reward=DEFAULT_COLLISION_REWARD):
+def normalize_target_speeds(speeds):
+    """MDPVehicle requires a finite, nonnegative, uniformly spaced speed grid."""
+    if speeds is None:
+        return None
+    values = np.asarray(speeds, dtype=float)
+    if (values.ndim != 1 or len(values) < 2 or not np.isfinite(values).all()
+            or values[0] < 0 or not (np.diff(values) > 0).all()
+            or not np.allclose(np.diff(values), np.diff(values)[0])):
+        raise ValueError("target_speeds must be a finite, increasing, uniformly spaced nonnegative grid")
+    return tuple(float(v) for v in values)
+
+
+def env_config(density="moderate", collision_reward=DEFAULT_COLLISION_REWARD, *, target_speeds=None):
     cfg = copy.deepcopy(BASE_CONFIG)
     cfg["vehicles_density"] = float(DENSITIES[density] if isinstance(density, str) else density)
     cfg["collision_reward"] = float(collision_reward)
+    if target_speeds is not None:
+        cfg["action"]["target_speeds"] = list(normalize_target_speeds(target_speeds))
     return cfg
 
 
@@ -76,8 +90,8 @@ class FlatKinematics(gym.ObservationWrapper):
         return obs.reshape(-1)
 
 
-def make_env(density="moderate", collision_reward=DEFAULT_COLLISION_REWARD, render=False):
-    env = gym.make(ENV_ID, config=env_config(density, collision_reward),
+def make_env(density="moderate", collision_reward=DEFAULT_COLLISION_REWARD, render=False, *, target_speeds=None):
+    env = gym.make(ENV_ID, config=env_config(density, collision_reward, target_speeds=target_speeds),
                    render_mode="rgb_array" if render else None)
     return FlatKinematics(env)
 

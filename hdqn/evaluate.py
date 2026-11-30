@@ -169,7 +169,9 @@ def write_csv_atomic(df, path, **kw):
 def run_episodes(policy, seeds, density="moderate", collision_reward=envs.DEFAULT_COLLISION_REWARD,
                  log_path=None):
     """One row per scenario seed (EPISODE_COLUMNS); step logs to `log_path` (csv.gz) if given."""
-    env = envs.make_env(density, collision_reward)
+    speeds = getattr(policy, "target_speeds", None)
+    speed_kwargs = {} if speeds is None else {"target_speeds": speeds}
+    env = envs.make_env(density, collision_reward, **speed_kwargs)
     rows, logs = [], []
     try:
         for episode, seed in enumerate(seeds):

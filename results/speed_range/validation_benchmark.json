@@ -1,0 +1,14 @@
+{
+  "checkpoint": "runs\\density\\mixed\\seed0\\best.pt",
+  "episodes_per_density": 50,
+  "serial_s": 68.7861551999813,
+  "parallel": [
+    {
+      "workers": 3,
+      "cold_s": 24.009150700061582,
+      "warm_s": 22.12738459999673,
+      "speedup": 3.108643721047424,
+      "exact_episode_match": true
+    }
+  ]
+}
