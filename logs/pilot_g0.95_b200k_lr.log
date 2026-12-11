@@ -1,4 +1,0 @@
-[experiment] queue main seed100 -> runs/pilot/g0.95_b200k_lr2.5e-4/seed100/train.log
-[experiment] queue main seed101 -> runs/pilot/g0.95_b200k_lr2.5e-4/seed101/train.log
-[experiment] done runs/pilot/g0.95_b200k_lr2.5e-4/seed101 (1618.2 s) -> runs/pilot/g0.95_b200k_lr2.5e-4/seed101/best.pt
-[experiment] done runs/pilot/g0.95_b200k_lr2.5e-4/seed100 (1777.2 s) -> runs/pilot/g0.95_b200k_lr2.5e-4/seed100/best.pt

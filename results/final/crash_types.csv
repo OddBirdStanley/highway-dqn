@@ -1,0 +1,7 @@
+policy,experiment,density,episodes,train_seeds,collisions,rear_end,struck_from_behind,lane_change,side,unknown
+dqn,lower,light,300,3,63,50,0,13,0,0
+dqn,lower,moderate,300,3,7,4,0,3,0,0
+dqn,lower,dense,300,3,13,4,0,4,5,0
+dqn,standard,light,300,3,29,23,0,6,0,0
+dqn,standard,moderate,300,3,5,2,0,3,0,0
+dqn,standard,dense,300,3,162,136,0,19,7,0

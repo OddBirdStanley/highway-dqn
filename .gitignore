@@ -1,10 +1,64 @@
+# Python environments and caches
 __pycache__/
 .venv/
+.venv-*/
+venv/
 .uv-cache/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.vscode/
+.idea/
+
+# Temporary files, document locks and render intermediates
+/tmp/
 *.tmp
+~$*
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Generated submission archives and staging directories
+*.zip
+/project/
+/deliverables/project/
+
+# Reproducible run artifacts; retain best.pt, configs and summary CSVs
+*.log
+**/last.pt
+*.csv.gz
+*.jsonl.gz
+/logs/
 runs/scratch/
 appendix/vehicle_selection/results/*/smoke/
-*.jsonl.gz
+/results/gifs/
+/results/final/parts/
+
+# Generated replay exports; retain manifests and final comparison MP4s
+/results/videos/*.mp4
+/results/final/videos/*.gif
+/results/final/videos/*_seed*.mp4
+
+# Local report and presentation deliverables
+/deliverables/final_report_group19/
+/deliverables/highway_dqn_presentation/
+/deliverables/highway_dqn_revised/
+/deliverables/presentation.md
+/deliverables/project_writeup.md

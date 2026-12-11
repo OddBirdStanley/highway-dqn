@@ -44,6 +44,22 @@ jupyter nbconvert --to notebook --execute --inplace proj.ipynb
 
 `evaluate --split development` gives a sanity pass before the one-time test evaluation. The notebook prints the exact `--set` overrides of the final runs, read from `runs/main/seed0/config.json`.
 
+## Convert videos to presentation GIFs
+
+```sh
+python -m tools.mp4_to_gif results/videos --out-dir results/gifs
+python -m tools.mp4_to_gif path/to/clip.mp4 -o demo.gif --start 2 --duration 6 --width 800 --fps 10
+```
+
+On Windows, use `.venv\Scripts\python.exe` in place of `python` for the local environment.
+The script uses FFmpeg from PATH or the existing `imageio-ffmpeg` package
+(`python -m pip install imageio-ffmpeg` for a new environment). It accepts one or
+more MP4 files or folders, preserves aspect ratio, and creates endlessly looping GIFs
+without audio. Defaults are a maximum width of 800 pixels and 12 fps; the full clip
+is converted unless trimmed. Lower `--width`, `--fps`, or `--duration` for smaller
+presentation files. Outputs go beside each video unless `--out-dir` or `-o` is set.
+Existing GIFs are protected unless `--overwrite` is passed.
+
 ## Results
 
 - `runs/pilot/<tag>/seed<k>/` and `runs/<experiment>/seed<k>/`: one folder per training run, holding `config.json`, `train_episodes.csv`, `losses.csv`, `validation.csv`, `best.pt`, `last.pt`, `complete.json` and `train.log`.
@@ -223,6 +239,81 @@ fell. Macro return increased from 20.99 to 23.19 despite the light safety regres
 The lower-speed setting remains optional. Full training took 29.1-29.4 minutes per
 run with parallel validation. See Step 4 of `EXPERIMENT_LOG.md` and
 `results/speed_range/development/comparison.png` for details and limitations.
+
+## Frozen final evaluation and matched demos
+
+```sh
+python -m tools.final_evaluation
+```
+
+On Windows, run `.venv\Scripts\python.exe -m tools.final_evaluation`. This reuses
+the validation-selected `best.pt` checkpoints for training seeds 0/1/2 from
+`runs/speed_range/lower/` (15/20/25/30 m/s) and `runs/density/mixed/`
+(20/25/30 m/s). It performs no training. The default is 100 new scenarios per
+density per checkpoint, 1,800 episodes in total, using seeds 3,000,000,000 through
+3,000,000,099 on each density. Before evaluation it checks saved scenario evidence
+for overlap, verifies checkpoint selection against validation history, and freezes
+the full protocol in `results/final/protocol.json`.
+
+`results/final/` contains per-episode metrics, compressed decision logs, per-seed
+and across-seed summaries, paired differences, crash types, and `report.md`.
+`provenance/` archives source files and training metadata. Checkpoint files stay in
+their original run directories and are identified by SHA-256. Both individual and
+vertically stacked comparison MP4s/GIFs go in `results/final/videos/`, with a
+manifest containing replay metrics, scenario identities and media/checkpoint hashes.
+The standard control appears above the candidate; the shorter episode holds its
+final state so simulated time stays synchronized.
+
+The frozen demo rules select a dense-traffic improvement if available and a
+remaining candidate failure, preferring a light-traffic regression where the
+control completes. Ties use the lowest training seed and scenario seed. The report
+explicitly identifies missing cases instead of inventing examples. These selected
+clips illustrate behavior; performance claims must use the complete comparison,
+including regressions and variation across the three training seeds.
+
+Identical invocations reuse completed evaluation jobs. `--phase evaluate|report|videos`
+runs a single stage; a changed protocol, checkpoint, runtime or source file is
+refused in an existing output folder. `--jobs` changes execution concurrency only.
+For a quick separate check use `--out runs/scratch/final_smoke --episodes 2
+--seed-start 3100000000`; preserve the default output/seeds for the full final run.
+Once inspected, the final outcomes should not be used to retune this frozen candidate.
+
+## CS 175 submission
+
+The final report, presentation decks, speaker scripts and their supporting
+presentation assets are kept locally and excluded from Git. Each student must
+supply their own separate individual contribution statement under the course
+instructions.
+
+`project.zip` contains one `project/` directory with `README.txt`, an executed
+`project.ipynb`, its HTML export, pinned dependencies, two selected pretrained models,
+recorded evaluation data, and the project source under `src/`. The notebook runs six
+development demonstrations and analyzes saved results without retraining or rerunning
+the frozen final test. It is checked against the template's one-minute runtime and
+5 MB data limits. Its README inventories every included file.
+
+`python -m tools.build_submission` rebuilds the archive using the local environment's
+Jupyter tools. The builder requires a fresh `tmp/submission_revision/package/` staging
+directory and refuses to overwrite an existing staging directory.
+
+Temporary/render files, archives, local environments and configuration, caches,
+training logs, compressed step logs and redundant `last.pt` checkpoints are ignored.
+Selected `best.pt` models, run configurations, episode-level results and summaries
+remain tracked. Ignored artifacts already in Git were removed from the index only;
+local copies remain available. These removals take effect in the remote repository
+after the changes are committed and pushed; existing Git history is unchanged.
+
+Generated replay exports are also ignored; existing local copies remain available.
+The repository retains research figures, video indexes and evaluation provenance
+manifests, plus
+`results/final/videos/improvement_comparison.mp4` and
+`results/final/videos/remaining_failure_comparison.mp4`. Other replay MP4s and GIFs
+referenced in the reports are generated local artifacts and are absent from a fresh
+clone. Recreate the original test clips with `python -m hdqn.experiment videos
+--split test` and `python -m tools.extra_videos`; use `python -m tools.mp4_to_gif`
+to make GIFs. For frozen final clips, run `python -m tools.final_evaluation` in the
+recorded environment to recreate ignored evaluation parts and media while checking
+the saved protocol; do not retrain or retune the frozen candidate.
 
 ## Appendix
 
